@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text } from "react-native";
+import { useFocusEffect } from "expo-router";
 import { ScenarioCard } from "@/components/scenario-card";
 import { LiveWaveform } from "@/siren/components/live-waveform";
 import { Waveform } from "@/siren/components/waveform";
@@ -17,15 +18,22 @@ export default function WaveformsScreen() {
   const [sample, setSample] = useState(0.2);
   const [paused, setPaused] = useState(false);
   const [history, setHistory] = useState(48);
+  const [focused, setFocused] = useState(true);
+  useFocusEffect(
+    useCallback(() => {
+      setFocused(true);
+      return () => setFocused(false);
+    }, []),
+  );
   useEffect(() => {
-    if (paused) return;
+    if (paused || !focused) return;
     let tick = 0;
     const timer = setInterval(() => {
       tick += 1;
       setSample(0.08 + Math.abs(Math.sin(tick * 0.47)) * 0.9);
     }, 100);
     return () => clearInterval(timer);
-  }, [paused]);
+  }, [focused, paused]);
   const contention = () => {
     const end = Date.now() + 350;
     while (Date.now() < end) Math.sqrt(Math.random());
@@ -39,7 +47,7 @@ export default function WaveformsScreen() {
         title="Audio-synchronized waveform"
         description="The fixed waveform, moving playhead, and live history all share the audible clip's precomputed amplitude envelope."
       >
-        <DemoAudioShowcase mode="waveform" />
+        {focused ? <DemoAudioShowcase mode="waveform" /> : null}
       </ScenarioCard>
       <ScenarioCard title="Small and extreme sizes">
         <Waveform samples={small} progress={0.4} height={28} />
@@ -71,7 +79,11 @@ export default function WaveformsScreen() {
         title="Live bounded history"
         description={`Fixed history: ${history}. Includes pause, reduced-motion fallback, and long-running mode.`}
       >
-        <LiveWaveform sample={sample} paused={paused} historySize={history} />
+        <LiveWaveform
+          sample={sample}
+          paused={paused || !focused}
+          historySize={history}
+        />
         <Pressable
           accessibilityRole="button"
           style={styles.button}
@@ -82,7 +94,7 @@ export default function WaveformsScreen() {
         <Pressable
           accessibilityRole="button"
           style={styles.button}
-          onPress={() => setHistory((value) => (value === 48 ? 120 : 48))}
+          onPress={() => setHistory((value) => (value === 48 ? 72 : 48))}
         >
           <Text>Toggle dense history</Text>
         </Pressable>
@@ -94,7 +106,7 @@ export default function WaveformsScreen() {
         />
       </ScenarioCard>
       <ScenarioCard title="JS-thread contention">
-        <LiveWaveform sample={sample} />
+        <LiveWaveform sample={sample} paused={!focused} />
         <Pressable
           testID="waveform-contention"
           accessibilityRole="button"

@@ -10,6 +10,12 @@ import {
   type StyleProp,
   type ViewStyle,
 } from "react-native";
+import Animated, {
+  FadeIn,
+  FadeOut,
+  LinearTransition,
+  ReduceMotion,
+} from "react-native-reanimated";
 import { useExpoVoiceRecorder } from "../hooks/use-expo-voice-recorder";
 import { AudioStatusIndicator } from "./audio-status-indicator";
 import { HoldToRecord } from "./hold-to-record";
@@ -55,6 +61,9 @@ export const VoiceNoteRecorder = forwardRef<
     onError,
   });
   const { snapshot } = recorder;
+  const enter = reducedMotion ? undefined : recorderEnter;
+  const exit = reducedMotion ? undefined : recorderExit;
+  const layout = reducedMotion ? undefined : recorderLayout;
   useImperativeHandle(
     ref,
     () => ({
@@ -66,19 +75,28 @@ export const VoiceNoteRecorder = forwardRef<
     }),
     [recorder],
   );
-  if (snapshot.state === "preview" && snapshot.recording)
+  if (snapshot.state === "preview" && snapshot.recording) {
     return (
-      <RecordingPreview
-        recording={snapshot.recording}
-        onDiscard={recorder.reset}
-        onConfirm={onComplete}
-        reducedMotion={reducedMotion}
-        style={style}
-      />
+      <View style={style}>
+        <Animated.View entering={enter} exiting={exit} layout={layout}>
+          <RecordingPreview
+            recording={snapshot.recording}
+            onDiscard={recorder.reset}
+            onConfirm={onComplete}
+            reducedMotion={reducedMotion}
+          />
+        </Animated.View>
+      </View>
     );
-  if (snapshot.state === "error")
+  }
+  if (snapshot.state === "error") {
     return (
-      <View style={[styles.root, style]}>
+      <Animated.View
+        entering={enter}
+        exiting={exit}
+        layout={layout}
+        style={[styles.root, style]}
+      >
         <AudioStatusIndicator
           status="error"
           label={snapshot.error?.type.replaceAll("-", " ")}
@@ -97,14 +115,21 @@ export const VoiceNoteRecorder = forwardRef<
         >
           <Text>{labels?.retry ?? "Try again"}</Text>
         </MotionPressable>
-      </View>
+      </Animated.View>
     );
+  }
   const active =
     snapshot.state === "recording" ||
     snapshot.state === "locked" ||
     snapshot.state === "paused";
   return (
-    <View accessibilityLabel="Voice note recorder" style={[styles.root, style]}>
+    <Animated.View
+      accessibilityLabel="Voice note recorder"
+      entering={enter}
+      exiting={exit}
+      layout={layout}
+      style={[styles.root, style]}
+    >
       <AudioStatusIndicator
         status={
           snapshot.state === "processing"
@@ -118,7 +143,12 @@ export const VoiceNoteRecorder = forwardRef<
         reducedMotion={reducedMotion}
       />
       {active ? (
-        <>
+        <Animated.View
+          entering={enter}
+          exiting={exit}
+          layout={layout}
+          style={styles.activeContent}
+        >
           <LiveWaveform
             sample={recorder.sample}
             paused={snapshot.state === "paused"}
@@ -130,7 +160,7 @@ export const VoiceNoteRecorder = forwardRef<
             warningThresholdMs={warningThresholdMs}
             maximumDurationMs={maximumDurationMs}
           />
-        </>
+        </Animated.View>
       ) : null}
       <HoldToRecord
         active={active}
@@ -146,7 +176,12 @@ export const VoiceNoteRecorder = forwardRef<
         reducedMotion={reducedMotion}
       />
       {snapshot.state === "locked" || snapshot.state === "paused" ? (
-        <View style={styles.row}>
+        <Animated.View
+          entering={enter}
+          exiting={exit}
+          layout={layout}
+          style={styles.row}
+        >
           <MotionPressable
             onPress={() =>
               void (snapshot.state === "paused"
@@ -165,14 +200,21 @@ export const VoiceNoteRecorder = forwardRef<
           >
             <Text>Finish</Text>
           </MotionPressable>
-        </View>
+        </Animated.View>
       ) : null}
-    </View>
+    </Animated.View>
   );
 });
 
+const recorderEnter = FadeIn.duration(180).reduceMotion(ReduceMotion.System);
+const recorderExit = FadeOut.duration(140).reduceMotion(ReduceMotion.System);
+const recorderLayout = LinearTransition.duration(200).reduceMotion(
+  ReduceMotion.System,
+);
+
 const styles = StyleSheet.create({
   root: { padding: 16, gap: 14, borderRadius: 20, backgroundColor: "#F8F9FA" },
+  activeContent: { gap: 14 },
   row: { flexDirection: "row", gap: 8 },
   action: {
     minHeight: 44,

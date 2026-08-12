@@ -20,7 +20,8 @@
       "supportsTablet": true,
       "bundleIdentifier": "dev.sirenui.playground",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "CADisableMinimumFrameDurationOnPhone": true
       }
     },
     "android": {

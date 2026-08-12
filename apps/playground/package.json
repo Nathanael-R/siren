@@ -2,6 +2,11 @@
   "name": "@siren-ui/playground",
   "version": "0.1.0",
   "private": true,
+  "reanimated": {
+    "staticFeatureFlags": {
+      "IOS_SYNCHRONOUSLY_UPDATE_UI_PROPS": true
+    }
+  },
   "main": "expo-router/entry",
   "scripts": {
     "build": "expo export --platform web --output-dir dist",

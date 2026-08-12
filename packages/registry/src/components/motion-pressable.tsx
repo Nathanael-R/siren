@@ -1,10 +1,11 @@
-import type { ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import {
   Pressable,
   type PressableProps,
   type StyleProp,
   type ViewStyle,
 } from "react-native";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   interpolate,
   useAnimatedStyle,
@@ -42,7 +43,7 @@ export function MotionPressable({
   const reduce = shouldReduceMotion(reducedMotion, systemReducedMotion);
   const pressed = useSharedValue(0);
   const animatedStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(pressed.get(), [0, 1], [1, 0.82]),
+    opacity: disabled ? 0.46 : interpolate(pressed.get(), [0, 1], [1, 0.82]),
     transform: [
       {
         scale: reduce
@@ -51,24 +52,32 @@ export function MotionPressable({
       },
     ],
   }));
+  const gesture = useMemo(
+    () =>
+      Gesture.Tap()
+        .enabled(!disabled)
+        .onBegin(() => {
+          pressed.set(withTiming(1, sirenPressIn));
+        })
+        .onFinalize(() => {
+          pressed.set(withSpring(0, sirenStateSpring));
+        }),
+    [disabled, pressed],
+  );
 
   return (
-    <AnimatedPressable
-      {...props}
-      accessibilityRole={props.accessibilityRole ?? "button"}
-      disabled={disabled}
-      hitSlop={hitSlop}
-      onPressIn={(event) => {
-        pressed.set(withTiming(1, sirenPressIn));
-        onPressIn?.(event);
-      }}
-      onPressOut={(event) => {
-        pressed.set(withSpring(0, sirenStateSpring));
-        onPressOut?.(event);
-      }}
-      style={[style, disabled && { opacity: 0.46 }, animatedStyle]}
-    >
-      {children}
-    </AnimatedPressable>
+    <GestureDetector gesture={gesture}>
+      <AnimatedPressable
+        {...props}
+        accessibilityRole={props.accessibilityRole ?? "button"}
+        disabled={disabled}
+        hitSlop={hitSlop}
+        onPressIn={onPressIn}
+        onPressOut={onPressOut}
+        style={[style, animatedStyle]}
+      >
+        {children}
+      </AnimatedPressable>
+    </GestureDetector>
   );
 }

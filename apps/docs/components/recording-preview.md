@@ -1,6 +1,6 @@
 # RecordingPreview
 
-`siren-ui add recording-preview` resolves VoiceNotePlayer. iOS/Android supported; web experimental; Expo Go supported; no extra native configuration.
+`siren-ui add recording-preview` resolves VoiceNotePlayer. iOS/Android supported; web experimental; Expo Go supported. Wrap the application root and modal roots with `GestureHandlerRootView` for scrubbing and UI-thread press feedback.
 
 ```tsx
 <RecordingPreview

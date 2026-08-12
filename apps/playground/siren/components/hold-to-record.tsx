@@ -93,6 +93,8 @@ export function HoldToRecord({
   const didLock = useSharedValue(false);
   const didStart = useSharedValue(false);
   const recordingPulse = useSharedValue(0);
+  const releaseVelocityX = useSharedValue(0);
+  const releaseVelocityY = useSharedValue(0);
 
   useEffect(() => {
     cancelAnimation(recordingPulse);
@@ -108,8 +110,22 @@ export function HoldToRecord({
   const resetGesture = () => {
     "worklet";
     pressed.set(withSpring(0, sirenStateSpring));
-    dragX.set(reduce ? 0 : withSpring(0, sirenGestureSpring));
-    dragY.set(reduce ? 0 : withSpring(0, sirenGestureSpring));
+    dragX.set(
+      reduce
+        ? 0
+        : withSpring(0, {
+            ...sirenGestureSpring,
+            velocity: releaseVelocityX.get(),
+          }),
+    );
+    dragY.set(
+      reduce
+        ? 0
+        : withSpring(0, {
+            ...sirenGestureSpring,
+            velocity: releaseVelocityY.get(),
+          }),
+    );
     cancelProgress.set(withTiming(0, sirenPressIn));
     lockProgress.set(withTiming(0, sirenPressIn));
   };
@@ -122,7 +138,7 @@ export function HoldToRecord({
       .onTouchesMove((_event, stateManager) => {
         if (didStart.get()) stateManager.activate();
       })
-      .onUpdate(({ translationX, translationY }) => {
+      .onUpdate(({ translationX, translationY, velocityX, velocityY }) => {
         if (cancelled.get() || didLock.get()) return;
         const cancelDistance = I18nManager.isRTL ? translationX : -translationX;
         const lockDistance = -translationY;
@@ -130,6 +146,8 @@ export function HoldToRecord({
         const lockIntent = Math.max(0, lockDistance);
         dragX.set(rubberBand(translationX, cancelThreshold));
         dragY.set(rubberBand(translationY, lockThreshold));
+        releaseVelocityX.set(velocityX);
+        releaseVelocityY.set(velocityY);
         cancelProgress.set(Math.min(1, cancelIntent / cancelThreshold));
         lockProgress.set(Math.min(1, lockIntent / lockThreshold));
 
@@ -155,6 +173,8 @@ export function HoldToRecord({
         didStart.set(true);
         cancelled.set(false);
         didLock.set(false);
+        releaseVelocityX.set(0);
+        releaseVelocityY.set(0);
         runOnJS(startHaptic)();
         runOnJS(onStart)();
       })
@@ -185,6 +205,8 @@ export function HoldToRecord({
     onStart,
     pressed,
     reduce,
+    releaseVelocityX,
+    releaseVelocityY,
   ]);
 
   const controlStyle = useAnimatedStyle(() => ({

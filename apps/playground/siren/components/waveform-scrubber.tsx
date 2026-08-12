@@ -18,6 +18,7 @@ import {
 } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
+  Easing,
   Extrapolation,
   interpolate,
   interpolateColor,
@@ -85,7 +86,9 @@ export function WaveformScrubber({
     const next =
       durationMs > 0 ? normalizeAmplitude(positionMs / durationMs) : 0;
     progress.set(
-      reduce ? next : withTiming(next, { duration: 120, easing: sirenEaseOut }),
+      reduce
+        ? next
+        : withTiming(next, { duration: 100, easing: Easing.linear }),
     );
   }, [durationMs, positionMs, progress, reduce]);
 
@@ -253,7 +256,7 @@ const InteractiveWaveform = memo(function InteractiveWaveform({
       width,
       barWidth,
       gap: barGap,
-      maximumDensity: 160,
+      maximumDensity: 72,
       pixelRatio: PixelRatio.get(),
     });
     return bucketSamples(samples, count);
