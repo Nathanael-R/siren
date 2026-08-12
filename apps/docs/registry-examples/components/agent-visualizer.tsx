@@ -6,6 +6,7 @@ import Animated, {
   Easing,
   cancelAnimation,
   interpolate,
+  interpolateColor,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -23,6 +24,7 @@ export type AgentVisualizerProps = {
   variant?: "orb" | "waveform-field" | "radial-bars";
   reducedMotion?: boolean;
   lowPerformanceMode?: boolean;
+  paused?: boolean;
   accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
 };
@@ -41,6 +43,20 @@ const stateColor: Record<AgentVisualizerState, string> = {
   speaking: "#266EF1",
 };
 
+const stateIndex: Record<AgentVisualizerState, number> = {
+  idle: 0,
+  listening: 1,
+  thinking: 2,
+  speaking: 3,
+};
+const colorInput = [0, 1, 2, 3];
+const colorOutput = [
+  stateColor.idle,
+  stateColor.listening,
+  stateColor.thinking,
+  stateColor.speaking,
+];
+
 const phaseDuration: Record<AgentVisualizerState, number> = {
   idle: 1400,
   listening: 620,
@@ -55,6 +71,7 @@ export const AgentVisualizer = memo(function AgentVisualizer({
   variant = "orb",
   reducedMotion,
   lowPerformanceMode = false,
+  paused = false,
   accessibilityLabel,
   style,
 }: AgentVisualizerProps) {
@@ -69,31 +86,43 @@ export const AgentVisualizer = memo(function AgentVisualizer({
   const phase = useSharedValue(0);
   const rotation = useSharedValue(0);
   const ripple = useSharedValue(0);
+  const colorState = useSharedValue(stateIndex[state]);
   const previousLevel = useRef(level);
 
   useEffect(() => {
     const isAttack = level > previousLevel.current;
     previousLevel.current = level;
     animatedLevel.set(
-      reduce
+      reduce || paused
         ? level
         : withTiming(level, {
             duration: isAttack ? 90 : 180,
             easing: sirenEaseOut,
           }),
     );
-  }, [animatedLevel, level, reduce]);
+  }, [animatedLevel, level, paused, reduce]);
+
+  useEffect(() => {
+    colorState.set(
+      reduce || paused
+        ? stateIndex[state]
+        : withTiming(stateIndex[state], {
+            duration: 180,
+            easing: sirenEaseOut,
+          }),
+    );
+  }, [colorState, paused, reduce, state]);
 
   useEffect(() => {
     animatedState.set(
-      reduce
+      reduce || paused
         ? stateScale[state]
         : withSpring(stateScale[state], sirenStateSpring),
     );
     cancelAnimation(phase);
     cancelAnimation(rotation);
     cancelAnimation(ripple);
-    if (reduce) {
+    if (reduce || paused) {
       phase.set(0.45);
       rotation.set(0);
       ripple.set(0);
@@ -139,7 +168,7 @@ export const AgentVisualizer = memo(function AgentVisualizer({
       cancelAnimation(rotation);
       cancelAnimation(ripple);
     };
-  }, [animatedState, phase, reduce, ripple, rotation, state]);
+  }, [animatedState, paused, phase, reduce, ripple, rotation, state]);
 
   const count = lowPerformanceMode ? 8 : variant === "orb" ? 3 : 20;
   return (
@@ -157,6 +186,7 @@ export const AgentVisualizer = memo(function AgentVisualizer({
           phase={phase}
           ripple={ripple}
           rotation={rotation}
+          colorState={colorState}
           reducedMotion={reduce}
         />
       ) : (
@@ -167,6 +197,7 @@ export const AgentVisualizer = memo(function AgentVisualizer({
             state={state}
             level={animatedLevel}
             phase={phase}
+            colorState={colorState}
             radial={variant === "radial-bars"}
             reducedMotion={reduce}
           />
@@ -178,7 +209,7 @@ export const AgentVisualizer = memo(function AgentVisualizer({
               level={animatedLevel}
               phase={phase}
               state={state}
-              color={stateColor[state]}
+              colorState={colorState}
               radial={variant === "radial-bars"}
               reducedMotion={reduce}
             />
@@ -196,6 +227,7 @@ function Orb({
   phase,
   ripple,
   rotation,
+  colorState,
   reducedMotion,
 }: {
   state: AgentVisualizerState;
@@ -204,6 +236,7 @@ function Orb({
   phase: SharedValue<number>;
   ripple: SharedValue<number>;
   rotation: SharedValue<number>;
+  colorState: SharedValue<number>;
   reducedMotion: boolean;
 }) {
   const haloStyle = useAnimatedStyle(() => {
@@ -211,6 +244,11 @@ function Orb({
     const response =
       state === "speaking" || state === "listening" ? level.get() : energy;
     return {
+      backgroundColor: interpolateColor(
+        colorState.get(),
+        colorInput,
+        colorOutput,
+      ),
       opacity: interpolate(response, [0, 1], [0.12, 0.34]),
       transform: [
         {
@@ -228,6 +266,11 @@ function Orb({
           ? level.get() * 0.1
           : energy * 0.035;
     return {
+      backgroundColor: interpolateColor(
+        colorState.get(),
+        colorInput,
+        colorOutput,
+      ),
       transform: [
         { scale: scale.get() + audioResponse },
         {
@@ -261,6 +304,7 @@ function Orb({
     const progress = ripple.get();
     const energy = 0.35 + level.get() * 0.65;
     return {
+      borderColor: interpolateColor(colorState.get(), colorInput, colorOutput),
       opacity: reducedMotion
         ? 0
         : interpolate(progress, [0, 0.72, 1], [0.3 * energy, 0.1, 0]),
@@ -271,6 +315,7 @@ function Orb({
     const progress = (ripple.get() + 0.5) % 1;
     const energy = 0.3 + level.get() * 0.7;
     return {
+      borderColor: interpolateColor(colorState.get(), colorInput, colorOutput),
       opacity: reducedMotion
         ? 0
         : interpolate(progress, [0, 0.72, 1], [0.24 * energy, 0.08, 0]),
@@ -296,33 +341,14 @@ function Orb({
     <View style={styles.orbStage}>
       <Animated.View
         pointerEvents="none"
-        style={[
-          styles.energyRipple,
-          { borderColor: stateColor[state] },
-          rippleAStyle,
-        ]}
+        style={[styles.energyRipple, rippleAStyle]}
       />
       <Animated.View
         pointerEvents="none"
-        style={[
-          styles.energyRipple,
-          { borderColor: stateColor[state] },
-          rippleBStyle,
-        ]}
+        style={[styles.energyRipple, rippleBStyle]}
       />
-      <Animated.View
-        style={[styles.halo, { backgroundColor: stateColor[state] }, haloStyle]}
-      />
-      <Animated.View
-        style={[
-          styles.orb,
-          {
-            backgroundColor: stateColor[state],
-            shadowColor: stateColor[state],
-          },
-          shellStyle,
-        ]}
-      >
+      <Animated.View style={[styles.halo, haloStyle]} />
+      <Animated.View style={[styles.orb, shellStyle]}>
         <Animated.View style={[styles.orbCore, coreStyle]}>
           <Animated.View style={[styles.energyBand, bandAStyle]} />
           <Animated.View
@@ -343,12 +369,14 @@ function EnergyBackdrop({
   state,
   level,
   phase,
+  colorState,
   radial,
   reducedMotion,
 }: {
   state: AgentVisualizerState;
   level: SharedValue<number>;
   phase: SharedValue<number>;
+  colorState: SharedValue<number>;
   radial: boolean;
   reducedMotion: boolean;
 }) {
@@ -356,6 +384,11 @@ function EnergyBackdrop({
     const audioState = state === "listening" || state === "speaking";
     const energy = audioState ? level.get() : phase.get() * 0.6;
     return {
+      backgroundColor: interpolateColor(
+        colorState.get(),
+        colorInput,
+        colorOutput,
+      ),
       opacity: reducedMotion ? 0.08 : 0.07 + energy * 0.12,
       transform: [
         { scaleX: 0.9 + energy * (radial ? 0.18 : 0.42) },
@@ -368,7 +401,6 @@ function EnergyBackdrop({
       pointerEvents="none"
       style={[
         radial ? styles.radialBackdrop : styles.fieldBackdrop,
-        { backgroundColor: stateColor[state] },
         animatedStyle,
       ]}
     />
@@ -381,7 +413,7 @@ function VisualizerBar({
   level,
   phase,
   state,
-  color,
+  colorState,
   radial,
   reducedMotion,
 }: {
@@ -390,7 +422,7 @@ function VisualizerBar({
   level: SharedValue<number>;
   phase: SharedValue<number>;
   state: AgentVisualizerState;
-  color: string;
+  colorState: SharedValue<number>;
   radial: boolean;
   reducedMotion: boolean;
 }) {
@@ -427,6 +459,11 @@ function VisualizerBar({
           level.get() * (0.3 + wave * 0.5 + counterWave * 0.24) * texture;
     }
     return {
+      backgroundColor: interpolateColor(
+        colorState.get(),
+        colorInput,
+        colorOutput,
+      ),
       opacity: interpolate(energy, [0.15, 1], [0.48, 1]),
       transform: [{ scaleY: Math.min(1, energy) }],
     };
@@ -441,15 +478,13 @@ function VisualizerBar({
           { transform: [{ rotate: `${(index / count) * 360}deg` }] },
         ]}
       >
-        <Animated.View
-          style={[styles.radialBar, { backgroundColor: color }, animatedStyle]}
-        />
+        <Animated.View style={[styles.radialBar, animatedStyle]} />
       </View>
     );
   return (
     <Animated.View
       pointerEvents="none"
-      style={[styles.visualBar, { backgroundColor: color }, animatedStyle]}
+      style={[styles.visualBar, animatedStyle]}
     />
   );
 }
@@ -487,10 +522,6 @@ const styles = StyleSheet.create({
     borderRadius: 44,
     alignItems: "center",
     justifyContent: "center",
-    shadowOpacity: 0.32,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 10 },
-    elevation: 8,
   },
   orbCore: {
     width: 60,
@@ -534,9 +565,6 @@ const styles = StyleSheet.create({
     height: 7,
     borderRadius: 4,
     backgroundColor: "#FFFFFF",
-    shadowColor: "#4B32A8",
-    shadowOpacity: 0.5,
-    shadowRadius: 5,
   },
   satelliteTop: { top: 2, left: 56 },
   satelliteBottom: { bottom: 9, left: 19, width: 5, height: 5 },

@@ -23,7 +23,7 @@ export type LiveWaveformProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-function LiveBar({
+const LiveBar = memo(function LiveBar({
   values,
   index,
   height,
@@ -52,13 +52,13 @@ function LiveBar({
         : (0.34 + value * 0.66) * (0.56 + recency * 0.44),
       transform: [{ scaleX: arrivalScale }, { scaleY: Math.max(0.04, value) }],
     };
-  }, [height, index, newest, recency, reducedMotion]);
+  }, [index, newest, recency, reducedMotion]);
   return (
     <Animated.View
       style={[styles.bar, { height, backgroundColor: color }, animatedStyle]}
     />
   );
-}
+});
 
 export const LiveWaveform = memo(function LiveWaveform({
   sample,
@@ -71,7 +71,7 @@ export const LiveWaveform = memo(function LiveWaveform({
   accessibilityLabel = "Live microphone level",
   style,
 }: LiveWaveformProps) {
-  const safeSize = Math.max(4, Math.min(160, Math.floor(historySize)));
+  const safeSize = Math.max(4, Math.min(96, Math.floor(historySize)));
   const systemReducedMotion = useReducedMotion();
   const reduce = shouldReduceMotion(reducedMotion, systemReducedMotion);
   const values = useSharedValue(new Array<number>(safeSize).fill(0.04));
@@ -79,8 +79,8 @@ export const LiveWaveform = memo(function LiveWaveform({
   const history = useRef(new Array<number>(safeSize).fill(0.04));
   developmentWarning(
     "live-history",
-    historySize <= 160,
-    "LiveWaveform history is capped at 160 samples to keep work bounded.",
+    historySize <= 96,
+    "LiveWaveform history is capped at 96 samples to keep native animation work bounded.",
   );
 
   useEffect(() => {

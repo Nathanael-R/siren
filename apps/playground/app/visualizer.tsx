@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { useFocusEffect } from "expo-router";
 import type { AgentVisualizerState } from "@siren-ui/core/recording";
 import { ScenarioCard } from "@/components/scenario-card";
 import { AgentVisualizer } from "@/siren/components/agent-visualizer";
@@ -17,14 +18,24 @@ const variants = ["orb", "waveform-field", "radial-bars"] as const;
 export default function VisualizerScreen() {
   const [state, setState] = useState<AgentVisualizerState>("idle");
   const [level, setLevel] = useState(0.2);
+  const [variant, setVariant] = useState<(typeof variants)[number]>("orb");
+  const [lowPerformanceMode, setLowPerformanceMode] = useState(false);
+  const [focused, setFocused] = useState(true);
+  useFocusEffect(
+    useCallback(() => {
+      setFocused(true);
+      return () => setFocused(false);
+    }, []),
+  );
   useEffect(() => {
+    if (!focused) return;
     let tick = 0;
     const timer = setInterval(() => {
       tick += 1;
       setLevel(0.08 + Math.abs(Math.sin(tick * 0.42)) * 0.9);
     }, 100);
     return () => clearInterval(timer);
-  }, []);
+  }, [focused]);
   const contention = () => {
     const end = Date.now() + 350;
     while (Date.now() < end) Math.cos(Math.random());
@@ -38,7 +49,7 @@ export default function VisualizerScreen() {
         title="Audio-driven orb"
         description="Play a bundled clip to drive the orb from its matching amplitude envelope instead of a decorative loop."
       >
-        <DemoAudioShowcase mode="visualizer" />
+        {focused ? <DemoAudioShowcase mode="visualizer" /> : null}
       </ScenarioCard>
       <View style={styles.controls}>
         {states.map((value) => (
@@ -62,36 +73,49 @@ export default function VisualizerScreen() {
           </MotionPressable>
         ))}
       </View>
-      {variants.map((variant) => (
-        <ScenarioCard key={variant} title={variant}>
-          <View style={styles.visualStage}>
-            <AgentVisualizer
-              variant={variant}
-              state={state}
-              inputLevel={level}
-              outputLevel={level}
-            />
-          </View>
-        </ScenarioCard>
-      ))}
-      <ScenarioCard title="Reduced motion and low-performance">
-        <View style={styles.row}>
+      <View style={styles.controls}>
+        {variants.map((value) => (
+          <MotionPressable
+            key={value}
+            accessibilityRole="button"
+            accessibilityState={{ selected: variant === value }}
+            onPress={() => setVariant(value)}
+            style={[styles.button, variant === value && styles.selected]}
+          >
+            <Text
+              style={[
+                styles.buttonText,
+                variant === value && styles.selectedText,
+              ]}
+            >
+              {value}
+            </Text>
+          </MotionPressable>
+        ))}
+      </View>
+      <ScenarioCard title={`${variant} · active renderer`}>
+        <View style={styles.visualStage}>
           <AgentVisualizer
+            variant={variant}
             state={state}
             inputLevel={level}
             outputLevel={level}
-            reducedMotion
-            style={styles.small}
-          />
-          <AgentVisualizer
-            variant="radial-bars"
-            state={state}
-            inputLevel={level}
-            outputLevel={level}
-            lowPerformanceMode
-            style={styles.small}
+            lowPerformanceMode={lowPerformanceMode}
+            paused={!focused}
           />
         </View>
+        <MotionPressable
+          accessibilityRole="button"
+          accessibilityState={{ checked: lowPerformanceMode }}
+          style={styles.actionButton}
+          onPress={() => setLowPerformanceMode((value) => !value)}
+        >
+          <Text>
+            {lowPerformanceMode
+              ? "Use full renderer"
+              : "Use low-performance renderer"}
+          </Text>
+        </MotionPressable>
       </ScenarioCard>
       <ScenarioCard title="Rapid transitions, contention, and long-running animation">
         <MotionPressable
@@ -163,6 +187,4 @@ const styles = StyleSheet.create({
     backgroundColor: "#0D1224",
     overflow: "hidden",
   },
-  row: { flexDirection: "row", gap: 8 },
-  small: { flex: 1, minWidth: 0 },
 });
