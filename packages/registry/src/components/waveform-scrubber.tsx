@@ -1,9 +1,14 @@
 import { adjustableStep } from "@siren-ui/core/accessibility";
-import { normalizeAmplitude } from "@siren-ui/core/waveform";
+import {
+  bucketSamples,
+  deriveVisibleBucketCount,
+  normalizeAmplitude,
+} from "@siren-ui/core/waveform";
 import { developmentWarning } from "@siren-ui/core/warnings";
-import { useEffect, useMemo, useRef } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import {
   I18nManager,
+  PixelRatio,
   StyleSheet,
   View,
   type AccessibilityActionEvent,
@@ -13,13 +18,16 @@ import {
 } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
+  Extrapolation,
   interpolate,
+  interpolateColor,
   runOnJS,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
   withSpring,
   withTiming,
+  type SharedValue,
 } from "react-native-reanimated";
 import {
   shouldReduceMotion,
@@ -27,7 +35,9 @@ import {
   sirenPressIn,
   sirenStateSpring,
 } from "../motion";
-import { Waveform } from "./waveform";
+
+const barWidth = 3;
+const barGap = 2;
 
 export type WaveformScrubberProps = {
   samples: readonly number[];
@@ -62,6 +72,7 @@ export function WaveformScrubber({
   );
   const pressed = useSharedValue(0);
   const lastPreviewAt = useSharedValue(0);
+  const [layoutWidth, setLayoutWidth] = useState(0);
   const seeking = useRef(false);
   developmentWarning(
     "scrubber-height",
@@ -153,7 +164,9 @@ export function WaveformScrubber({
   };
 
   const onLayout = (event: LayoutChangeEvent) => {
-    width.set(Math.max(1, event.nativeEvent.layout.width));
+    const nextWidth = Math.max(1, event.nativeEvent.layout.width);
+    width.set(nextWidth);
+    setLayoutWidth(nextWidth);
   };
   const progressStyle = useAnimatedStyle(() => ({
     transform: [{ scaleX: progress.get() }],
@@ -200,11 +213,14 @@ export function WaveformScrubber({
             ]}
           />
         </View>
-        <Waveform
+        <InteractiveWaveform
           samples={samples}
-          progress={durationMs > 0 ? positionMs / durationMs : 0}
+          progress={progress}
+          pressed={pressed}
+          width={layoutWidth}
           height={Math.max(24, height - 12)}
           reducedMotion={reduce}
+          rtl={rtl}
         />
         <Animated.View
           pointerEvents="none"
@@ -215,8 +231,126 @@ export function WaveformScrubber({
   );
 }
 
+const InteractiveWaveform = memo(function InteractiveWaveform({
+  samples,
+  progress,
+  pressed,
+  width,
+  height,
+  reducedMotion,
+  rtl,
+}: {
+  samples: readonly number[];
+  progress: SharedValue<number>;
+  pressed: SharedValue<number>;
+  width: number;
+  height: number;
+  reducedMotion: boolean;
+  rtl: boolean;
+}) {
+  const visible = useMemo(() => {
+    const count = deriveVisibleBucketCount({
+      width,
+      barWidth,
+      gap: barGap,
+      maximumDensity: 160,
+      pixelRatio: PixelRatio.get(),
+    });
+    return bucketSamples(samples, count);
+  }, [samples, width]);
+
+  return (
+    <View
+      pointerEvents="none"
+      style={[styles.waveform, { height, gap: barGap }]}
+    >
+      {visible.map((sample, index) => (
+        <InteractiveBar
+          key={index}
+          index={index}
+          count={visible.length}
+          sample={sample}
+          height={height}
+          progress={progress}
+          pressed={pressed}
+          reducedMotion={reducedMotion}
+          rtl={rtl}
+        />
+      ))}
+    </View>
+  );
+});
+
+const InteractiveBar = memo(function InteractiveBar({
+  index,
+  count,
+  sample,
+  height,
+  progress,
+  pressed,
+  reducedMotion,
+  rtl,
+}: {
+  index: number;
+  count: number;
+  sample: number;
+  height: number;
+  progress: SharedValue<number>;
+  pressed: SharedValue<number>;
+  reducedMotion: boolean;
+  rtl: boolean;
+}) {
+  const position = count < 2 ? 0 : index / (count - 1);
+  const animatedStyle = useAnimatedStyle(() => {
+    const physicalProgress = rtl ? 1 - progress.get() : progress.get();
+    const distance = Math.abs(physicalProgress - position);
+    const proximity = interpolate(
+      distance,
+      [0, 0.08, 0.2],
+      [1, 0.35, 0],
+      Extrapolation.CLAMP,
+    );
+    const interaction = reducedMotion ? 0 : pressed.get();
+    const scaleY = 1 + interaction * (proximity * 0.3 - 0.08);
+    return {
+      backgroundColor: interpolateColor(
+        physicalProgress,
+        [position - 0.015, position],
+        ["#8B929E", "#266EF1"],
+      ),
+      opacity: interpolate(
+        physicalProgress,
+        [position - 0.015, position],
+        [0.58, 1],
+        Extrapolation.CLAMP,
+      ),
+      transform: [{ scaleY }],
+    };
+  });
+
+  return (
+    <Animated.View
+      style={[
+        styles.waveformBar,
+        {
+          width: barWidth,
+          height: Math.max(2, normalizeAmplitude(sample) * height),
+        },
+        animatedStyle,
+      ]}
+    />
+  );
+});
+
 const styles = StyleSheet.create({
   touchArea: { justifyContent: "center", width: "100%" },
+  waveform: {
+    width: "100%",
+    flexDirection: "row",
+    alignItems: "center",
+    overflow: "hidden",
+  },
+  waveformBar: { borderRadius: 999 },
   track: {
     position: "absolute",
     left: 0,

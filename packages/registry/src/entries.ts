@@ -66,7 +66,7 @@ export const registryEntries: RegistryEntry[] = [
     status: "experimental",
     description: "Accessible tap and drag seeking over a normalized waveform.",
     files: [file("waveform-scrubber"), motionFile],
-    registryDependencies: ["waveform"],
+    registryDependencies: [],
     dependencies: [
       "@siren-ui/core",
       "react-native-gesture-handler",
