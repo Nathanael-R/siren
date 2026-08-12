@@ -105,7 +105,9 @@
           "hash": "c0b80a5ebdf9a08d89f91a9635c7744e06e7ce06d7902582edbdda7017ffdce1"
         }
       ],
-      "registryDependencies": [],
+      "registryDependencies": [
+        "waveform"
+      ],
       "dependencies": [
         "@siren-ui/core",
         "react-native-gesture-handler",
