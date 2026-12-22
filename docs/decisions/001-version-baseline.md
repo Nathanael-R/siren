@@ -4,9 +4,9 @@
 
 ## Decision
 
-The playground targets Expo SDK 57 and supports SDK 56 as the previous stable compatibility line. SDK 57 resolves React 19.2.3 and React Native 0.86.2; SDK 56 resolves React 19.2 and React Native 0.85. Siren supports the New Architecture only.
+The playground targets Expo SDK 57 and supports SDK 56 as the previous stable compatibility line. SDK 57 resolves React 19.2.3 and React Native 0.86.3; SDK 56 resolves React 19.2 and React Native 0.85. Siren supports the New Architecture only.
 
-The SDK 57 playground uses Expo's bundled versions: `expo-audio ~57.0.3`, Reanimated `4.5.1`, Worklets `0.10.1`, Gesture Handler `~2.32.0`, and Skia `2.6.2`. Native packages are installed with `expo install` or pinned to the SDK bundle. Reanimated and Worklets must remain a compatible pair. SDK 56 consumers should use the versions selected by `expo install` in their app rather than copying the SDK 57 pins.
+The SDK 57 playground uses Expo's bundled versions: `expo-audio ~57.0.5`, Reanimated `4.5.1`, Worklets `0.10.1`, Gesture Handler `~2.32.0`, and Skia `2.6.2`. Native packages are installed with `expo install` or pinned to the SDK bundle. Reanimated and Worklets must remain a compatible pair. SDK 56 consumers should use the versions selected by `expo install` in their app rather than copying the SDK 57 pins.
 
 Node 22.13 or newer and pnpm 11.16 are the workspace baseline. pnpm's isolated layout remains enabled; Expo has supported isolated installs since SDK 54. Changesets is retained because it understands multi-package dependency versioning and works with pnpm workspaces.
 
