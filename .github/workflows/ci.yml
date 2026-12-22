@@ -28,5 +28,6 @@ jobs:
       - run: pnpm --filter @siren-ui/playground exec expo-doctor
       - run: pnpm --filter @siren-ui/playground exec expo install --check
       - run: pnpm playground:export
+      - run: pnpm --filter @siren-ui/playground export:native
       - run: pnpm docs:build
       - run: pnpm changeset status --since=origin/main
