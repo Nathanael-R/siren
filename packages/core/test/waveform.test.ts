@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  WaveformAccumulator,
   bucketSamples,
   decibelsToAmplitude,
   deriveVisibleBucketCount,
@@ -31,5 +32,20 @@ describe("waveform utilities", () => {
   it("converts metering decibels", () => {
     expect(decibelsToAmplitude(-60)).toBe(0);
     expect(decibelsToAmplitude(0)).toBe(1);
+  });
+
+  it("summarizes a recording of any length in fixed memory", () => {
+    const accumulator = new WaveformAccumulator(8);
+    for (let index = 0; index < 1_000; index += 1)
+      accumulator.push(index === 0 || index === 999 ? 1 : 0.2);
+    const samples = accumulator.toArray();
+    expect(samples.length).toBeLessThanOrEqual(8);
+    expect(samples[0]).toBe(1);
+    expect(samples.at(-1)).toBe(1);
+    expect(samples[1]).toBe(0.2);
+    accumulator.clear();
+    expect(accumulator.toArray()).toEqual([]);
+    accumulator.push(0.5);
+    expect(accumulator.toArray()).toEqual([0.5]);
   });
 });

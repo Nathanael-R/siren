@@ -29,6 +29,7 @@ export type VoiceNoteRecorderProps = {
   maximumDurationMs?: number;
   warningThresholdMs?: number;
   requestPermissionOnStart?: boolean;
+  /** Called once, when the user confirms the preview with "Use recording". */
   onComplete: (recording: SirenRecording) => void;
   onError?: (error: unknown) => void;
   labels?: Partial<Record<"cancel" | "lock" | "retry" | "record", string>>;
@@ -57,7 +58,6 @@ export const VoiceNoteRecorder = forwardRef<
     minimumDurationMs,
     maximumDurationMs,
     requestPermissionOnStart,
-    onComplete,
     onError,
   });
   const { snapshot } = recorder;
@@ -82,7 +82,10 @@ export const VoiceNoteRecorder = forwardRef<
           <RecordingPreview
             recording={snapshot.recording}
             onDiscard={recorder.reset}
-            onConfirm={onComplete}
+            onConfirm={(recording) => {
+              recorder.reset();
+              onComplete(recording);
+            }}
             reducedMotion={reducedMotion}
           />
         </Animated.View>
@@ -135,7 +138,9 @@ export const VoiceNoteRecorder = forwardRef<
           snapshot.state === "processing"
             ? "loading"
             : snapshot.state === "paused"
-              ? "paused"
+              ? snapshot.interrupted
+                ? "interrupted"
+                : "paused"
               : active
                 ? "recording"
                 : "ready"
@@ -166,10 +171,10 @@ export const VoiceNoteRecorder = forwardRef<
         active={active}
         locked={snapshot.state === "locked" || snapshot.state === "paused"}
         disabled={snapshot.state === "processing"}
-        onStart={() => void recorder.start()}
-        onCancel={() => void recorder.cancel()}
+        onStart={recorder.start}
+        onCancel={recorder.cancel}
         onLock={recorder.lock}
-        onRelease={() => void recorder.stop()}
+        onRelease={recorder.stop}
         label={labels?.record}
         cancelLabel={labels?.cancel}
         lockLabel={labels?.lock}

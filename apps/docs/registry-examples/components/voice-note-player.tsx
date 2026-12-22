@@ -35,6 +35,9 @@ export type VoiceNotePlayerProps = {
   style?: StyleProp<ViewStyle>;
 };
 
+/** A flat track, so missing amplitude data never looks like real audio. */
+const unknownWaveform: readonly number[] = new Array<number>(48).fill(0.12);
+
 export const VoiceNotePlayer = memo(function VoiceNotePlayer(
   props: VoiceNotePlayerProps,
 ) {
@@ -71,8 +74,7 @@ function VoiceNotePlayerView({
     props.recording?.durationMs ??
     playback?.durationMs ??
     0;
-  const samples = props.samples ??
-    props.recording?.waveform ?? [0.2, 0.55, 0.34, 0.8, 0.45, 0.67, 0.28];
+  const samples = props.samples ?? props.recording?.waveform ?? unknownWaveform;
   const loading = props.loading ?? playback?.loading ?? false;
   const buffering = props.buffering ?? playback?.buffering ?? false;
   const rates = props.playbackRates ?? [1, 1.5, 2];

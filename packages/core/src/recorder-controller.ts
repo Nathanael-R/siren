@@ -9,11 +9,16 @@ export type RecorderSnapshot = {
   durationMs: number;
   recording?: SirenRecording;
   error?: SirenRecorderError;
+  /** True while paused by the audio system or app lifecycle, not by the user. */
+  interrupted?: boolean;
 };
 
-export type RecorderControllerOptions = {
+export type RecorderLimits = {
   minimumDurationMs?: number;
   maximumDurationMs?: number;
+};
+
+export type RecorderControllerOptions = RecorderLimits & {
   now?: () => number;
   onMaximumDuration?: () => void;
 };
@@ -38,15 +43,29 @@ export class RecorderController {
   private startedAt?: number;
   private accumulatedMs = 0;
   private maximumTriggered = false;
-  readonly minimumDurationMs: number;
-  readonly maximumDurationMs?: number;
+  private resumeState: "recording" | "locked" = "recording";
+  private minimumMs = 0;
+  private maximumMs?: number;
   private readonly onMaximumDuration?: () => void;
 
   constructor(options: RecorderControllerOptions = {}) {
-    this.minimumDurationMs = Math.max(0, options.minimumDurationMs ?? 300);
-    this.maximumDurationMs = options.maximumDurationMs;
+    this.setLimits(options);
     this.now = options.now ?? Date.now;
     this.onMaximumDuration = options.onMaximumDuration;
+  }
+
+  get minimumDurationMs(): number {
+    return this.minimumMs;
+  }
+
+  get maximumDurationMs(): number | undefined {
+    return this.maximumMs;
+  }
+
+  /** Updates limits in place so an active recording keeps its state. */
+  setLimits(limits: RecorderLimits): void {
+    this.minimumMs = Math.max(0, limits.minimumDurationMs ?? 300);
+    this.maximumMs = limits.maximumDurationMs;
   }
 
   getSnapshot = (): RecorderSnapshot => this.snapshot;
@@ -87,13 +106,24 @@ export class RecorderController {
   }
 
   pause(): void {
-    this.captureElapsed();
-    this.transition("paused", { durationMs: this.accumulatedMs });
+    this.pauseInto(
+      this.snapshot.state === "locked" ? "locked" : "recording",
+      false,
+    );
+  }
+
+  /**
+   * Pauses because the audio system or app lifecycle stopped capture. The
+   * gesture that was holding the recording cannot be trusted afterwards, so
+   * resuming continues hands-free.
+   */
+  suspend(): void {
+    this.pauseInto("locked", true);
   }
 
   resume(): void {
+    this.transition(this.resumeState, { durationMs: this.accumulatedMs });
     this.startedAt = this.now();
-    this.transition("recording", { durationMs: this.accumulatedMs });
   }
 
   lock(): void {
@@ -110,12 +140,7 @@ export class RecorderController {
   ): SirenRecording | undefined {
     const durationMs = recording.durationMs ?? this.accumulatedMs;
     if (durationMs < this.minimumDurationMs) {
-      this.fail({
-        type: "recording-too-short",
-        recoverable: true,
-        minimumDurationMs: this.minimumDurationMs,
-        actualDurationMs: durationMs,
-      });
+      this.rejectTooShort(durationMs);
       return undefined;
     }
     const complete = { ...recording, durationMs };
@@ -125,6 +150,16 @@ export class RecorderController {
       error: undefined,
     });
     return complete;
+  }
+
+  /** Reports a recording that ended before it produced usable audio. */
+  rejectTooShort(actualDurationMs: number): void {
+    this.fail({
+      type: "recording-too-short",
+      recoverable: true,
+      minimumDurationMs: this.minimumDurationMs,
+      actualDurationMs,
+    });
   }
 
   cancel(): void {
@@ -186,6 +221,18 @@ export class RecorderController {
       : Math.min(duration, this.maximumDurationMs);
   }
 
+  private pauseInto(
+    resumeState: "recording" | "locked",
+    interrupted: boolean,
+  ): void {
+    this.captureElapsed();
+    this.transition("paused", {
+      durationMs: this.accumulatedMs,
+      interrupted,
+    });
+    this.resumeState = resumeState;
+  }
+
   private captureElapsed(): void {
     this.accumulatedMs = this.duration();
     this.startedAt = undefined;
@@ -205,7 +252,7 @@ export class RecorderController {
         `Invalid recorder transition: ${this.snapshot.state} -> ${state}`,
       );
     }
-    this.publish({ ...this.snapshot, ...patch, state });
+    this.publish({ ...this.snapshot, interrupted: false, ...patch, state });
   }
 
   private publish(snapshot: RecorderSnapshot): void {

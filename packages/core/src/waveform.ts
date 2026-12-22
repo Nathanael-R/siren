@@ -57,3 +57,56 @@ export function deriveVisibleBucketCount(input: {
     ),
   );
 }
+
+/**
+ * Summarizes a recording of any length into at most `capacity` peak buckets.
+ * When full, neighbouring buckets merge and each bucket then covers twice as
+ * many samples, so memory stays fixed and the whole recording stays visible.
+ */
+export class WaveformAccumulator {
+  readonly capacity: number;
+  private buckets: number[] = [];
+  private samplesPerBucket = 1;
+  private pendingPeak = 0;
+  private pendingCount = 0;
+
+  constructor(capacity = 240) {
+    if (!Number.isInteger(capacity) || capacity < 2 || capacity % 2 !== 0)
+      throw new RangeError("capacity must be a positive even integer");
+    this.capacity = capacity;
+  }
+
+  push(sample: number): void {
+    this.pendingPeak = Math.max(this.pendingPeak, normalizeAmplitude(sample));
+    this.pendingCount += 1;
+    if (this.pendingCount < this.samplesPerBucket) return;
+    this.buckets.push(this.pendingPeak);
+    this.pendingPeak = 0;
+    this.pendingCount = 0;
+    if (this.buckets.length === this.capacity) this.compact();
+  }
+
+  clear(): void {
+    this.buckets = [];
+    this.samplesPerBucket = 1;
+    this.pendingPeak = 0;
+    this.pendingCount = 0;
+  }
+
+  toArray(): number[] {
+    return this.pendingCount > 0
+      ? [...this.buckets, this.pendingPeak]
+      : [...this.buckets];
+  }
+
+  private compact(): void {
+    const half = this.capacity / 2;
+    for (let index = 0; index < half; index += 1)
+      this.buckets[index] = Math.max(
+        this.buckets[index * 2] ?? 0,
+        this.buckets[index * 2 + 1] ?? 0,
+      );
+    this.buckets.length = half;
+    this.samplesPerBucket *= 2;
+  }
+}

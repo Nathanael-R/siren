@@ -44,4 +44,58 @@ describe("RecorderController", () => {
     controller.tick();
     expect(onMaximum).toHaveBeenCalledTimes(1);
   });
+
+  it("returns to the locked state after a locked recording is paused", () => {
+    const controller = new RecorderController();
+    controller.start();
+    controller.lock();
+    controller.pause();
+    expect(controller.getSnapshot()).toMatchObject({
+      state: "paused",
+      interrupted: false,
+    });
+    controller.resume();
+    expect(controller.getSnapshot().state).toBe("locked");
+    controller.cancel();
+    controller.start();
+    controller.pause();
+    controller.resume();
+    expect(controller.getSnapshot().state).toBe("recording");
+  });
+
+  it("suspends without losing time and resumes hands-free", () => {
+    let now = 0;
+    const controller = new RecorderController({ now: () => now });
+    controller.start();
+    now = 400;
+    controller.suspend();
+    now = 5_000;
+    expect(controller.getSnapshot()).toMatchObject({
+      state: "paused",
+      interrupted: true,
+      durationMs: 400,
+    });
+    controller.resume();
+    expect(controller.getSnapshot()).toMatchObject({
+      state: "locked",
+      interrupted: false,
+    });
+    now = 5_100;
+    expect(controller.tick()).toBe(500);
+  });
+
+  it("applies changed limits to an active recording", () => {
+    let now = 0;
+    const onMaximum = vi.fn();
+    const controller = new RecorderController({
+      now: () => now,
+      onMaximumDuration: onMaximum,
+    });
+    controller.start();
+    controller.setLimits({ maximumDurationMs: 200 });
+    now = 250;
+    controller.tick();
+    expect(onMaximum).toHaveBeenCalledTimes(1);
+    expect(controller.getSnapshot().state).toBe("recording");
+  });
 });
