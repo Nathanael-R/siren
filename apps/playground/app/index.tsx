@@ -22,6 +22,11 @@ const routes = [
     "Agent visualizer",
     "All variants, states, performance modes, and rapid transitions",
   ],
+  [
+    "/liquid",
+    "Liquid",
+    "Whole AI reply, thinking, hold to approve, tilt, and clarity",
+  ],
 ] as const;
 
 export default function Home() {

@@ -14,6 +14,9 @@ Unchecked means not performed. Record model, OS, build profile, date, and notes 
 | RTL gestures and layout                        | [ ]                 | [ ]                     | Cancel mirrors; vertical lock does not |
 | Reduced motion and high contrast               | [ ]                 | [ ]                     | No color-only state                    |
 | Long-running memory behavior                   | [ ]                 | [ ]                     | Recorder, player, waveform, visualizer |
+| Liquid tilt direction and slosh                | [ ]                 | [ ]                     | Also landscape; no permission prompt   |
+| Liquid hold, early release, and scrolling      | [ ]                 | [ ]                     | A quick swipe must still scroll        |
+| Liquid label font, Dynamic Type, dark surface  | [ ]                 | [ ]                     | Skia draws the approve label           |
 | Permission denial and Settings recovery        | [ ]                 | [ ]                     | Include permanent block                |
 | Rapid start/stop and cleanup/remount           | [ ]                 | [ ]                     | Inspect stale audio resources          |
 

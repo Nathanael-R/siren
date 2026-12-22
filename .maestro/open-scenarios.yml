@@ -13,3 +13,6 @@ appId: dev.sirenui.playground
 - back
 - tapOn: "Agent visualizer"
 - assertVisible: "radial-bars"
+- back
+- tapOn: "Liquid"
+- assertVisible: "Whole reply"

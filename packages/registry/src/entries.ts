@@ -20,6 +20,31 @@ const motionFile = {
   target: "siren/motion.ts",
 };
 const motionPressableFile = file("motion-pressable");
+const liquidFiles = [
+  "simulation.ts",
+  "shader.ts",
+  "uniforms.ts",
+  "liquid-gravity.tsx",
+  "liquid-canvas.tsx",
+].map((name) => ({
+  path: `liquid/${name}`,
+  type: "utility" as const,
+  target: `siren/liquid/${name}`,
+}));
+const approvalFiles = ["use-approval.ts", "approval-target.tsx"].map(
+  (name) => ({
+    path: `liquid/${name}`,
+    type: "utility" as const,
+    target: `siren/liquid/${name}`,
+  }),
+);
+const liquidPeers = {
+  ...peers,
+  "@shopify/react-native-skia": ">=2.2 <3",
+  "react-native-reanimated": ">=4.3 <4.6",
+};
+const skiaConfiguration =
+  "Install React Native Skia with `npx expo install @shopify/react-native-skia` and rebuild the development client.";
 
 export const registryEntries: RegistryEntry[] = [
   {
@@ -280,6 +305,97 @@ export const registryEntries: RegistryEntry[] = [
     nativeConfiguration: [
       "Wrap the application root and modal roots with GestureHandlerRootView.",
       "Configure expo-audio microphone permission copy and create a development build for release verification.",
+    ],
+  },
+  {
+    name: "liquid-thinking",
+    version: "0.1.0-alpha.1",
+    status: "experimental",
+    description:
+      "Thinking indicator drawn as a simulated liquid wave that follows effort and device tilt.",
+    files: [file("liquid-thinking"), ...liquidFiles, motionFile],
+    registryDependencies: [],
+    dependencies: [
+      "@siren-ui/core",
+      "@shopify/react-native-skia",
+      "react-native-reanimated",
+    ],
+    peerDependencies: liquidPeers,
+    requiresCore: "^0.1.0-alpha.1",
+    platforms: native,
+    expoGo: true,
+    developmentBuildRequired: false,
+    nativeConfiguration: [skiaConfiguration],
+  },
+  {
+    name: "hold-to-approve",
+    version: "0.1.0-alpha.1",
+    status: "experimental",
+    description:
+      "Press-and-hold approval button that fills with liquid and drains when released early.",
+    files: [
+      file("hold-to-approve"),
+      ...liquidFiles,
+      ...approvalFiles,
+      motionFile,
+    ],
+    registryDependencies: [],
+    dependencies: [
+      "@siren-ui/core",
+      "@shopify/react-native-skia",
+      "expo-haptics",
+      "react-native-gesture-handler",
+      "react-native-reanimated",
+    ],
+    peerDependencies: {
+      ...liquidPeers,
+      "react-native-gesture-handler": ">=2.28 <3",
+    },
+    requiresCore: "^0.1.0-alpha.1",
+    platforms: native,
+    expoGo: true,
+    developmentBuildRequired: false,
+    nativeConfiguration: [
+      skiaConfiguration,
+      "Wrap the application root and modal roots with GestureHandlerRootView.",
+    ],
+  },
+  {
+    name: "liquid-reply",
+    version: "0.1.0-alpha.1",
+    status: "experimental",
+    description:
+      "One body of liquid that carries an assistant reply from thinking, through steps and streamed text, to approval.",
+    files: [
+      file("liquid-reply"),
+      ...liquidFiles,
+      ...approvalFiles,
+      {
+        path: "liquid/use-text-end.ts",
+        type: "utility",
+        target: "siren/liquid/use-text-end.ts",
+      },
+      motionFile,
+    ],
+    registryDependencies: [],
+    dependencies: [
+      "@siren-ui/core",
+      "@shopify/react-native-skia",
+      "expo-haptics",
+      "react-native-gesture-handler",
+      "react-native-reanimated",
+    ],
+    peerDependencies: {
+      ...liquidPeers,
+      "react-native-gesture-handler": ">=2.28 <3",
+    },
+    requiresCore: "^0.1.0-alpha.1",
+    platforms: native,
+    expoGo: true,
+    developmentBuildRequired: false,
+    nativeConfiguration: [
+      skiaConfiguration,
+      "Wrap the application root and modal roots with GestureHandlerRootView.",
     ],
   },
   {
