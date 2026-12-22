@@ -42,7 +42,7 @@
     "react-native-gesture-handler": "2.32.0",
     "react-native-reanimated": "4.5.1",
     "react-native-worklets": "0.10.1",
-    "typescript": "catalog:",
+    "typescript": "~6.0.3",
     "vitest": "catalog:"
   }
 }
