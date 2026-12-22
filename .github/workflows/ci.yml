@@ -8,6 +8,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        # Changesets compares the branch with main, so it needs history.
+        with: { fetch-depth: 0 }
       - uses: pnpm/action-setup@v4
         with: { version: 11.16.0 }
       - uses: actions/setup-node@v4
@@ -27,4 +29,4 @@ jobs:
       - run: pnpm --filter @siren-ui/playground exec expo install --check
       - run: pnpm playground:export
       - run: pnpm docs:build
-      - run: pnpm changeset status
+      - run: pnpm changeset status --since=origin/main
