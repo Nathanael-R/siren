@@ -29,8 +29,10 @@ function screenshot(name) {
 
 /** Finds something on screen by its text or accessibility label. */
 function find(label) {
-  shell("uiautomator dump /sdcard/view.xml >/dev/null 2>&1 || true");
-  const view = shell("cat /sdcard/view.xml");
+  // A screen that never rests has no view to read, so never reuse the last one.
+  const view = shell(
+    "rm -f /sdcard/view.xml; uiautomator dump /sdcard/view.xml >/dev/null 2>&1; cat /sdcard/view.xml 2>/dev/null || true",
+  );
   for (const [node] of view.matchAll(/<node [^>]*>/g)) {
     const names = [...node.matchAll(/(?:text|content-desc)="([^"]*)"/g)];
     if (!names.some(([, name]) => name === label)) continue;
