@@ -66,25 +66,33 @@ export async function add(root: string, names: string[]) {
   const { registry, source } = await loadRegistry(config);
   const entries = resolveEntries(registry, names);
   const installed = await installedFor(root);
+  // Check every target before writing any, so a refusal changes nothing.
+  const conflicts = new Set<string>();
+  for (const file of entries.flatMap((entry) => entry.files)) {
+    const existing = await localContent(
+      join(root, config.sourceDir, file.target),
+    );
+    if (existing !== undefined && hash(existing) !== file.hash)
+      conflicts.add(file.target);
+  }
+  if (conflicts.size)
+    throw new Error(
+      `Refusing to overwrite files that differ from the registry:\n${[...conflicts].map((target) => `  ${target}`).join("\n")}\nNothing was added. Move these files, or run "siren-ui update <component>" if Siren installed them.`,
+    );
   for (const entry of entries) {
     const files: Record<string, string> = {};
     for (const file of entry.files) {
       const target = join(root, config.sourceDir, file.target);
-      const existing = await localContent(target);
-      if (existing !== undefined && hash(existing) !== file.hash)
-        throw new Error(
-          `${file.target} has local content; refusing to overwrite it.`,
-        );
       await mkdir(dirname(target), { recursive: true });
       await writeFile(target, file.content);
       files[file.target] = file.hash;
     }
     installed.components[entry.name] = { version: entry.version, files };
+    await saveInstalled(root, installed);
     process.stdout.write(
       `${pc.green("Added")} ${entry.name}@${entry.version}\n`,
     );
   }
-  await saveInstalled(root, installed);
   printRequirements(entries);
   process.stdout.write(
     `Registry source: ${source}. Review native configuration before rebuilding.\n`,
@@ -130,8 +138,11 @@ export async function update(root: string, name: string) {
   for (const file of entry.files) {
     const target = join(root, config.sourceDir, file.target);
     const local = await localContent(target);
+    // Components share files, so another update may already have written this.
     const modified =
-      local !== undefined && hash(local) !== metadata.files[file.target];
+      local !== undefined &&
+      hash(local) !== file.hash &&
+      hash(local) !== metadata.files[file.target];
     if (modified) {
       const beside = `${target}.siren-update`;
       await writeFile(beside, file.content);

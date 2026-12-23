@@ -1,6 +1,6 @@
 # Siren Product and Technical Specification
 
-**Version:** 0.2  
+**Version:** 0.3  
 **Status:** Approved for implementation planning  
 **Product:** Siren  
 **Primary platforms:** iOS and Android through Expo and React Native  
@@ -11,7 +11,7 @@
 
 # 1. Product summary
 
-Siren is a native-first component registry for building voice, audio, and realtime conversational interfaces in Expo and React Native applications.
+Siren is a native-first component registry for building AI, voice, audio, and realtime conversational interfaces in Expo and React Native applications.
 
 Siren provides:
 
@@ -38,6 +38,7 @@ Siren focuses on mobile interaction problems that developers repeatedly rebuild 
 - Voice-message playback
 - Agent visualizers
 - Realtime voice-session controls
+- Expressive AI reply states, from thinking and tool use to streamed text and approval
 
 Siren is not a general-purpose React Native UI kit. It does not replace existing native primitives or attempt to become a universal audio SDK.
 
@@ -47,7 +48,7 @@ Siren is not a general-purpose React Native UI kit. It does not replace existing
 
 Siren should be positioned as:
 
-> Native, copy-owned components for voice notes, audio waveforms, agent visualizers, and realtime voice interfaces in Expo and React Native.
+> Native, copy-owned components for AI replies, voice notes, audio waveforms, agent visualizers, and realtime voice interfaces in Expo and React Native.
 
 Siren borrows the useful ownership and composability principles associated with shadcn-style registries:
 
@@ -115,6 +116,7 @@ Siren is intended for developers building:
 
 - Messaging applications
 - Voice-note interfaces
+- AI chat and agent interfaces
 - AI voice assistants
 - Realtime conversational applications
 - Transcription products
@@ -195,9 +197,10 @@ Siren should focus on:
 - Audio interruptions
 - Playback progress
 - Realtime voice states
+- AI reply states and the transitions between them
 - Performance-safe visual updates
 
-It should not publish generic buttons, modals, sheets, lists, or text fields unless they have specialized voice or audio behavior.
+It should not publish generic buttons, modals, sheets, lists, or text fields unless they have specialized voice, audio, or AI behavior.
 
 ## 5.6 Measurement before optimization
 
@@ -782,6 +785,49 @@ These behaviors may be implemented within `HoldToRecord` or exposed as reusable 
 
 - `AgentVisualizer`
 
+## AI replies
+
+- `LiquidReply`
+- `LiquidThinking`
+- `HoldToApprove`
+- `RobotReply`
+
+A reply is performed by one character. In `LiquidReply` it is a body of liquid. In `RobotReply` it is a tiny robot that walks as text streams, lights lists with a torch, and carries the approval. Characters share the same phases, so an application can offer a choice. The transitions are the product: each state must turn into the next instead of being replaced by it.
+
+These components must:
+
+- Be driven by application state, never by a simulated timeline
+- Stay provider-neutral and never call a model, tool, or network themselves
+- Keep every label, step, and answer as real, accessible text
+- Offer approval without a hold gesture for assistive technology
+- Treat device tilt as optional decoration, off with reduced motion
+- Read device motion only while the character is mounted and running
+- Never make reading depend on an animation reaching its end
+- Step back during long answers instead of competing with them
+
+## AI interface pieces
+
+- `VoiceCall`
+- `useInterfaceSounds`
+- `HaloSpinner`
+- `MurmurLoader`
+- `FoldLoader`
+- `DarkroomImage`
+- `PromptComposer`
+- `EffortDial`
+- `SourceFan`
+- `UndoFuse`
+
+`VoiceCall` shows a call as two tides of light, one for each speaker. The loaders each have one original idea and can show completion. The controls make an AI-specific choice physical: how hard to think, which source to trust, and whether to stop an action in time.
+
+These components must also follow the rules above, and:
+
+- Stay silent unless the application passes a sound player
+- Never use sound, color, or motion as the only sign of a state
+- Never change the application's audio mode
+- Never decide a consequential action from an animation frame
+- Never imply progress that the application did not report
+
 `AgentVisualizer` ships in the initial release because it provides strong demonstration, documentation, launch, and social visibility.
 
 ---
@@ -1339,6 +1385,35 @@ A dedicated Expo playground should contain deterministic scenarios.
 - Rapid start and stop
 - Resource cleanup
 
+### Liquid scenarios
+
+- Whole reply, from thinking to approval
+- Calm and energetic thinking
+- Hold, early release, and failed approval
+- Solid, tinted, and clear liquid
+- Device tilt on and off
+- Reduced motion
+
+### Robot scenarios
+
+- Whole reply with a list and an approval
+- Tool steps followed by a long answer
+- Jumping straight to any phase
+- Light and dark surfaces
+- Device tilt on and off
+- Reduced motion
+
+### Studio scenarios
+
+- Scripted voice call from hello to goodbye, muted and unmuted
+- Every loader side by side, busy and done
+- Composer that speaks, sends, and stops
+- Effort dial by turning and by tapping
+- Sources opened, picked, and closed
+- Undo in time and too late
+- Every goodbye tone and cue
+- Reduced motion and sound off
+
 ### Agent visualizer scenarios
 
 - Idle
@@ -1579,6 +1654,20 @@ Siren should use a staged release.
 - `LiveWaveform`
 - `WaveformScrubber`
 - `AgentVisualizer`
+- `LiquidReply`
+- `LiquidThinking`
+- `HoldToApprove`
+- `RobotReply`
+- `VoiceCall`
+- `useInterfaceSounds`
+- `HaloSpinner`
+- `MurmurLoader`
+- `FoldLoader`
+- `DarkroomImage`
+- `PromptComposer`
+- `EffortDial`
+- `SourceFan`
+- `UndoFuse`
 
 ## `0.1.0-alpha.2`
 

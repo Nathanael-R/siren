@@ -9,6 +9,7 @@ export default function RootLayout() {
           name="index"
           options={{ title: "Siren Playground", headerLargeTitle: true }}
         />
+        <Stack.Screen name="studio" options={{ title: "Studio" }} />
         <Stack.Screen name="waveforms" options={{ title: "Waveforms" }} />
         <Stack.Screen name="recorder" options={{ title: "Recorder" }} />
         <Stack.Screen name="playback" options={{ title: "Playback" }} />
@@ -16,6 +17,8 @@ export default function RootLayout() {
           name="visualizer"
           options={{ title: "Agent visualizer" }}
         />
+        <Stack.Screen name="liquid" options={{ title: "Liquid" }} />
+        <Stack.Screen name="robot" options={{ title: "Robot" }} />
       </Stack>
     </GestureHandlerRootView>
   );

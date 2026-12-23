@@ -3,6 +3,11 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 const routes = [
   [
+    "/studio",
+    "Studio",
+    "Voice call, loaders, composer, dial, sources, undo, and sounds together",
+  ],
+  [
     "/waveforms",
     "Waveforms",
     "Static, dense, live, scrubber, reduced-motion, and contention scenarios",
@@ -21,6 +26,16 @@ const routes = [
     "/visualizer",
     "Agent visualizer",
     "All variants, states, performance modes, and rapid transitions",
+  ],
+  [
+    "/liquid",
+    "Liquid",
+    "Whole AI reply, thinking, hold to approve, tilt, and clarity",
+  ],
+  [
+    "/robot",
+    "Robot",
+    "A tiny robot walks the text, lights lists, and carries approvals",
   ],
 ] as const;
 

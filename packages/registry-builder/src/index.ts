@@ -61,7 +61,19 @@ async function writeRegistry(target: string, contents: string) {
 async function copyCanonical(target: string) {
   await rm(target, { recursive: true, force: true });
   await mkdir(target, { recursive: true });
-  for (const directory of ["components", "hooks", "recipes"])
+  for (const directory of [
+    "components",
+    "controls",
+    "hooks",
+    "light",
+    "liquid",
+    "loaders",
+    "recipes",
+    "reply",
+    "robot",
+    "sounds",
+    "voice",
+  ])
     await cp(join(sourceRoot, directory), join(target, directory), {
       recursive: true,
     });
@@ -108,8 +120,9 @@ async function check() {
     for (const consumer of consumers) {
       const canonicalFiles = (await listFiles(sourceRoot)).filter(
         (path) =>
-          /[\\/](components|hooks|recipes)[\\/]/.test(path) ||
-          /[\\/]motion\.ts$/.test(path),
+          /[\\/](components|controls|hooks|light|liquid|loaders|recipes|reply|robot|sounds|voice)[\\/]/.test(
+            path,
+          ) || /[\\/]motion\.ts$/.test(path),
       );
       for (const source of canonicalFiles) {
         const target = join(consumer, relative(sourceRoot, source));

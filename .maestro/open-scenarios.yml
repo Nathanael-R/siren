@@ -2,6 +2,9 @@ appId: dev.sirenui.playground
 ---
 - launchApp
 - assertVisible: "Siren Playground"
+- tapOn: "Studio"
+- assertVisible: "Start call"
+- back
 - tapOn: "Waveforms"
 - assertVisible: "Large and dense input"
 - back
@@ -13,3 +16,9 @@ appId: dev.sirenui.playground
 - back
 - tapOn: "Agent visualizer"
 - assertVisible: "radial-bars"
+- back
+- tapOn: "Liquid"
+- assertVisible: "Whole reply"
+- back
+- tapOn: "Robot"
+- assertVisible: "Whole robot reply"

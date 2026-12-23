@@ -3,15 +3,6 @@ import { join, relative } from "node:path";
 
 const root = new URL("../", import.meta.url).pathname.replace(/^\/(.:)/, "$1");
 const packageDirs = ["packages", "apps", "examples"];
-const builtins = new Set([
-  "node:fs",
-  "node:fs/promises",
-  "node:path",
-  "node:url",
-  "node:crypto",
-  "node:os",
-  "node:child_process",
-]);
 async function files(dir) {
   const out = [];
   for (const entry of await readdir(dir, { withFileTypes: true })) {
@@ -65,7 +56,7 @@ for (const group of packageDirs) {
           !specifier ||
           specifier.startsWith(".") ||
           specifier.startsWith("@/") ||
-          builtins.has(specifier)
+          specifier.startsWith("node:")
         )
           continue;
         const name = packageName(specifier);
