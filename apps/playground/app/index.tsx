@@ -27,6 +27,11 @@ const routes = [
     "Liquid",
     "Whole AI reply, thinking, hold to approve, tilt, and clarity",
   ],
+  [
+    "/robot",
+    "Robot",
+    "A tiny robot walks the text, lights lists, and carries approvals",
+  ],
 ] as const;
 
 export default function Home() {

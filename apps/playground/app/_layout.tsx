@@ -17,6 +17,7 @@ export default function RootLayout() {
           options={{ title: "Agent visualizer" }}
         />
         <Stack.Screen name="liquid" options={{ title: "Liquid" }} />
+        <Stack.Screen name="robot" options={{ title: "Robot" }} />
       </Stack>
     </GestureHandlerRootView>
   );

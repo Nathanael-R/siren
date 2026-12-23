@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {
   StyleSheet,
   View,
@@ -8,19 +9,21 @@ import {
 import { GestureDetector } from "react-native-gesture-handler";
 import type { useApproval } from "./use-approval";
 
-/** The touchable outline of the approve button. The liquid is drawn over it. */
+/** The touchable approve button. Its caller draws the fill and the label. */
 export function ApprovalTarget({
   approval,
   disabled = false,
   textColor,
   onLayout,
   style,
+  children,
 }: {
   approval: ReturnType<typeof useApproval>;
   disabled?: boolean;
   textColor: string;
   onLayout?: (event: LayoutChangeEvent) => void;
   style?: StyleProp<ViewStyle>;
+  children?: ReactNode;
 }) {
   const { status, text, gesture, approve } = approval;
   return (
@@ -46,6 +49,7 @@ export function ApprovalTarget({
           onAccessibilityAction={() => void approve()}
           style={[styles.button, disabled && styles.disabled]}
         >
+          {children}
           <View style={[styles.outline, { borderColor: textColor }]} />
         </View>
       </GestureDetector>

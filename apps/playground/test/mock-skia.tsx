@@ -20,6 +20,13 @@ export const mockSkia = {
   Canvas: Pass,
   Rect: Pass,
   Shader: Pass,
+  Picture: () => null,
+  createPicture: () => ({}),
+  BlendMode: {},
+  BlurStyle: {},
+  PaintStyle: {},
+  StrokeCap: {},
+  TileMode: {},
   Image: () => null,
   ImageShader: () => null,
   matchFont: () => ({
@@ -29,7 +36,17 @@ export const mockSkia = {
   Skia: {
     RuntimeEffect: { Make: () => ({}) },
     Surface: { Make: () => surface },
-    Paint: () => ({ setColor: jest.fn(), setAntiAlias: jest.fn() }),
+    Paint: () => ({
+      setColor: jest.fn(),
+      setAntiAlias: jest.fn(),
+      setStyle: jest.fn(),
+      setStrokeCap: jest.fn(),
+      setBlendMode: jest.fn(),
+      setMaskFilter: jest.fn(),
+    }),
+    Point: (x: number, y: number) => ({ x, y }),
+    Shader: { MakeLinearGradient: () => ({}) },
+    MaskFilter: { MakeBlur: () => ({}) },
     Color: () => new Float32Array([1, 1, 1, 1]),
   },
 };

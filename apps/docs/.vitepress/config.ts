@@ -53,6 +53,7 @@ export default defineConfig({
         text: "Components",
         items: [
           { text: "LiquidReply", link: "/components/liquid-reply" },
+          { text: "RobotReply", link: "/components/robot-reply" },
           { text: "LiquidThinking", link: "/components/liquid-thinking" },
           { text: "HoldToApprove", link: "/components/hold-to-approve" },
           { text: "Waveform", link: "/components/waveform" },

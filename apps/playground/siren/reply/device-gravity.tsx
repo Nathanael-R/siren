@@ -11,10 +11,10 @@ export type Gravity = { x: number; y: number };
 export const uprightGravity: Gravity = { x: 0, y: 1 };
 
 /**
- * Feeds the device's gravity to the liquid. Mount it only while the liquid is
- * visible: the sensor runs for as long as this component exists.
+ * Feeds the device's gravity to an animation. Mount it only while that
+ * animation is visible: the sensor runs for as long as this component exists.
  */
-export function LiquidGravity({ value }: { value: SharedValue<Gravity> }) {
+export function DeviceGravity({ value }: { value: SharedValue<Gravity> }) {
   const { sensor } = useAnimatedSensor(SensorType.GRAVITY, { interval: 16 });
   useAnimatedReaction(
     () => sensor.get(),

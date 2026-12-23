@@ -28,7 +28,11 @@ import {
   useSharedValue,
   type SharedValue,
 } from "react-native-reanimated";
-import { LiquidGravity, uprightGravity, type Gravity } from "./liquid-gravity";
+import {
+  DeviceGravity,
+  uprightGravity,
+  type Gravity,
+} from "../reply/device-gravity";
 import { liquidShader } from "./shader";
 import {
   createLiquid,
@@ -244,7 +248,7 @@ export function LiquidCanvas({
   return (
     <>
       {tilt && !scene.reducedMotion && running && Platform.OS !== "web" ? (
-        <LiquidGravity value={gravity} />
+        <DeviceGravity value={gravity} />
       ) : null}
       <View
         pointerEvents="none"

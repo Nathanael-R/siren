@@ -14,7 +14,7 @@ export type ApprovalProps = {
   approvedLabel?: string;
   /**
    * Called once when a hold completes. Return a promise to keep the button
-   * full until it settles. If it rejects, the liquid drains.
+   * full until it settles. If it rejects, the button empties again.
    */
   onApprove: () => void | Promise<void>;
   onError?: (error: unknown) => void;
@@ -74,7 +74,7 @@ export function useApproval(
     return (
       Gesture.Pan()
         .enabled(enabled)
-        // Liquid rises on touch, but a quick swipe can still scroll the page.
+        // Filling starts on touch, but a quick swipe can still scroll the page.
         .activateAfterLongPress(180)
         .shouldCancelWhenOutside(false)
         .onBegin(({ x }) => {

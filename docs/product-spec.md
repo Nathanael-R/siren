@@ -790,8 +790,9 @@ These behaviors may be implemented within `HoldToRecord` or exposed as reusable 
 - `LiquidReply`
 - `LiquidThinking`
 - `HoldToApprove`
+- `RobotReply`
 
-One simulated body of liquid carries an assistant reply through thinking, tool steps, streamed text, and approval. The transitions are the product: each state must turn into the next instead of being replaced by it.
+A reply is performed by one character. In `LiquidReply` it is a body of liquid. In `RobotReply` it is a tiny robot that walks as text streams, lights lists with a torch, and carries the approval. Characters share the same phases, so an application can offer a choice. The transitions are the product: each state must turn into the next instead of being replaced by it.
 
 These components must:
 
@@ -800,7 +801,9 @@ These components must:
 - Keep every label, step, and answer as real, accessible text
 - Offer approval without a hold gesture for assistive technology
 - Treat device tilt as optional decoration, off with reduced motion
-- Read device motion only while the liquid is mounted and running
+- Read device motion only while the character is mounted and running
+- Never make reading depend on an animation reaching its end
+- Step back during long answers instead of competing with them
 
 `AgentVisualizer` ships in the initial release because it provides strong demonstration, documentation, launch, and social visibility.
 
@@ -1368,6 +1371,15 @@ A dedicated Expo playground should contain deterministic scenarios.
 - Device tilt on and off
 - Reduced motion
 
+### Robot scenarios
+
+- Whole reply with a list and an approval
+- Tool steps followed by a long answer
+- Jumping straight to any phase
+- Light and dark surfaces
+- Device tilt on and off
+- Reduced motion
+
 ### Agent visualizer scenarios
 
 - Idle
@@ -1611,6 +1623,7 @@ Siren should use a staged release.
 - `LiquidReply`
 - `LiquidThinking`
 - `HoldToApprove`
+- `RobotReply`
 
 ## `0.1.0-alpha.2`
 

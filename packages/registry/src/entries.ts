@@ -20,25 +20,28 @@ const motionFile = {
   target: "siren/motion.ts",
 };
 const motionPressableFile = file("motion-pressable");
-const liquidFiles = [
-  "simulation.ts",
-  "shader.ts",
-  "uniforms.ts",
-  "liquid-gravity.tsx",
-  "liquid-canvas.tsx",
-].map((name) => ({
-  path: `liquid/${name}`,
-  type: "utility" as const,
-  target: `siren/liquid/${name}`,
-}));
-const approvalFiles = ["use-approval.ts", "approval-target.tsx"].map(
-  (name) => ({
-    path: `liquid/${name}`,
+const support = (folder: string, names: string[]) =>
+  names.map((name) => ({
+    path: `${folder}/${name}`,
     type: "utility" as const,
-    target: `siren/liquid/${name}`,
-  }),
-);
-const liquidPeers = {
+    target: `siren/${folder}/${name}`,
+  }));
+const gravityFiles = support("reply", ["device-gravity.tsx"]);
+const approvalFiles = support("reply", [
+  "use-approval.ts",
+  "approval-target.tsx",
+]);
+const announcementFiles = support("reply", ["use-announcement.ts"]);
+const liquidFiles = [
+  ...support("liquid", [
+    "simulation.ts",
+    "shader.ts",
+    "uniforms.ts",
+    "liquid-canvas.tsx",
+  ]),
+  ...gravityFiles,
+];
+const skiaPeers = {
   ...peers,
   "@shopify/react-native-skia": ">=2.2 <3",
   "react-native-reanimated": ">=4.3 <4.6",
@@ -320,7 +323,7 @@ export const registryEntries: RegistryEntry[] = [
       "@shopify/react-native-skia",
       "react-native-reanimated",
     ],
-    peerDependencies: liquidPeers,
+    peerDependencies: skiaPeers,
     requiresCore: "^0.1.0-alpha.1",
     platforms: native,
     expoGo: true,
@@ -348,7 +351,7 @@ export const registryEntries: RegistryEntry[] = [
       "react-native-reanimated",
     ],
     peerDependencies: {
-      ...liquidPeers,
+      ...skiaPeers,
       "react-native-gesture-handler": ">=2.28 <3",
     },
     requiresCore: "^0.1.0-alpha.1",
@@ -370,11 +373,8 @@ export const registryEntries: RegistryEntry[] = [
       file("liquid-reply"),
       ...liquidFiles,
       ...approvalFiles,
-      {
-        path: "liquid/use-text-end.ts",
-        type: "utility",
-        target: "siren/liquid/use-text-end.ts",
-      },
+      ...announcementFiles,
+      ...support("liquid", ["use-text-end.ts"]),
       motionFile,
     ],
     registryDependencies: [],
@@ -386,7 +386,47 @@ export const registryEntries: RegistryEntry[] = [
       "react-native-reanimated",
     ],
     peerDependencies: {
-      ...liquidPeers,
+      ...skiaPeers,
+      "react-native-gesture-handler": ">=2.28 <3",
+    },
+    requiresCore: "^0.1.0-alpha.1",
+    platforms: native,
+    expoGo: true,
+    developmentBuildRequired: false,
+    nativeConfiguration: [
+      skiaConfiguration,
+      "Wrap the application root and modal roots with GestureHandlerRootView.",
+    ],
+  },
+  {
+    name: "robot-reply",
+    version: "0.1.0-alpha.1",
+    status: "experimental",
+    description:
+      "A tiny robot that performs an assistant reply: it walks as text streams, lights lists with a torch, and carries the approval.",
+    files: [
+      file("robot-reply"),
+      ...gravityFiles,
+      ...approvalFiles,
+      ...announcementFiles,
+      ...support("robot", [
+        "simulation.ts",
+        "draw.ts",
+        "robot-canvas.tsx",
+        "use-text-lines.ts",
+      ]),
+      motionFile,
+    ],
+    registryDependencies: [],
+    dependencies: [
+      "@siren-ui/core",
+      "@shopify/react-native-skia",
+      "expo-haptics",
+      "react-native-gesture-handler",
+      "react-native-reanimated",
+    ],
+    peerDependencies: {
+      ...skiaPeers,
       "react-native-gesture-handler": ">=2.28 <3",
     },
     requiresCore: "^0.1.0-alpha.1",

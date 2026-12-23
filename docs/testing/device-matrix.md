@@ -16,6 +16,9 @@ Unchecked means not performed. Record model, OS, build profile, date, and notes 
 | Long-running memory behavior                   | [ ]                 | [ ]                     | Recorder, player, waveform, visualizer |
 | Liquid tilt direction and slosh                | [ ]                 | [ ]                     | Also landscape; no permission prompt   |
 | Liquid hold, early release, and scrolling      | [ ]                 | [ ]                     | A quick swipe must still scroll        |
+| Robot walk and word reveal on real text layout | [ ]                 | [ ]                     | Also a custom font and Dynamic Type    |
+| Robot line wrap at the screen edge             | [ ]                 | [ ]                     | Set edgeInset to the real margin       |
+| Robot frame rate while the torch is on         | [ ]                 | [ ]                     | The most drawing it does               |
 | Liquid label font, Dynamic Type, dark surface  | [ ]                 | [ ]                     | Skia draws the approve label           |
 | Permission denial and Settings recovery        | [ ]                 | [ ]                     | Include permanent block                |
 | Rapid start/stop and cleanup/remount           | [ ]                 | [ ]                     | Inspect stale audio resources          |

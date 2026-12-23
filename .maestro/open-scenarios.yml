@@ -16,3 +16,6 @@ appId: dev.sirenui.playground
 - back
 - tapOn: "Liquid"
 - assertVisible: "Whole reply"
+- back
+- tapOn: "Robot"
+- assertVisible: "Whole robot reply"

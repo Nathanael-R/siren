@@ -1,6 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import {
-  AccessibilityInfo,
   I18nManager,
   StyleSheet,
   Text,
@@ -15,7 +14,7 @@ import Animated, {
   ReduceMotion,
   useReducedMotion,
 } from "react-native-reanimated";
-import { ApprovalTarget } from "../liquid/approval-target";
+import { ApprovalTarget } from "../reply/approval-target";
 import {
   LiquidCanvas,
   liquidDefaults,
@@ -24,7 +23,8 @@ import {
   type LiquidStyleProps,
 } from "../liquid/liquid-canvas";
 import type { LiquidPhase, LiquidScene } from "../liquid/simulation";
-import { useApproval, type ApprovalProps } from "../liquid/use-approval";
+import { useAnnouncement } from "../reply/use-announcement";
+import { useApproval, type ApprovalProps } from "../reply/use-approval";
 import { useTextEnd } from "../liquid/use-text-end";
 import { shouldReduceMotion } from "../motion";
 
@@ -182,23 +182,15 @@ export function LiquidReply({
     width,
   ]);
 
-  // Announce meaningful changes once, never every streamed word.
-  const latestText = useRef(text);
-  useEffect(() => {
-    latestText.current = text;
-  });
-  useEffect(() => {
-    const message =
-      phase === "thinking"
-        ? thinking
-        : phase === "working"
-          ? activeLabel
-          : settled
-            ? latestText.current
-            : undefined;
-    if (message) AccessibilityInfo.announceForAccessibility(message);
-    // Approval and completion follow one another; the text is announced once.
-  }, [activeLabel, phase === "thinking", phase === "working", settled]); // eslint-disable-line react-hooks/exhaustive-deps
+  useAnnouncement(
+    phase === "thinking"
+      ? thinking
+      : phase === "working"
+        ? activeLabel
+        : settled
+          ? text
+          : undefined,
+  );
 
   const entering = reduce ? undefined : enter;
   return (

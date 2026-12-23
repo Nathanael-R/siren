@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
-import { ApprovalTarget } from "../liquid/approval-target";
+import { ApprovalTarget } from "../reply/approval-target";
 import {
   LiquidCanvas,
   liquidDefaults,
@@ -10,7 +10,7 @@ import {
   type LiquidStyleProps,
 } from "../liquid/liquid-canvas";
 import type { LiquidScene } from "../liquid/simulation";
-import { useApproval, type ApprovalProps } from "../liquid/use-approval";
+import { useApproval, type ApprovalProps } from "../reply/use-approval";
 import { shouldReduceMotion } from "../motion";
 
 export type HoldToApproveProps = ApprovalProps &
