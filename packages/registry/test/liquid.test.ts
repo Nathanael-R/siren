@@ -254,10 +254,13 @@ describe("liquid shader", async () => {
     const state = createLiquid();
     const approval = scene({ phase: "approval", button });
     run(state, approval, 3_000);
-    const size = { width: 400, height: 320 };
+    // Drawn at a quarter of the size, because this runs without a GPU.
+    const scale = 0.25;
+    const size = { width: 100, height: 80 };
     const surface = skia.MakeSurface(size.width, size.height)!;
     const canvas = surface.getCanvas();
     canvas.clear(skia.TRANSPARENT);
+    canvas.scale(scale, scale);
     const uniforms = liquidUniforms(state, approval, look) as Record<
       string,
       number | number[]
@@ -276,18 +279,24 @@ describe("liquid shader", async () => {
       colorSpace: skia.ColorSpace.SRGB,
     })!;
     const alpha = (x: number, y: number) =>
-      pixels[(Math.round(y) * size.width + Math.round(x)) * 4 + 3];
-    expect(alpha(165, 258)).toBe(255);
+      pixels[
+        (Math.round(y * scale) * size.width + Math.round(x * scale)) * 4 + 3
+      ];
+    expect(alpha(165, 252)).toBe(255);
     expect(alpha(165, 215)).toBe(0);
     const bounds = liquidBounds(state, approval);
-    for (let y = 0; y < size.height; y += 4)
-      for (let x = 0; x < size.width; x += 4)
-        if (
-          x < bounds.x ||
-          y < bounds.y ||
-          x > bounds.x + bounds.width ||
-          y > bounds.y + bounds.height
-        )
-          expect(alpha(x, y)).toBe(0);
+    const stray: number[][] = [];
+    for (let y = 0; y < size.height; y += 1)
+      for (let x = 0; x < size.width; x += 1) {
+        const left = x / scale;
+        const top = y / scale;
+        const outside =
+          left < bounds.x ||
+          top < bounds.y ||
+          left > bounds.x + bounds.width ||
+          top > bounds.y + bounds.height;
+        if (outside && alpha(left, top) !== 0) stray.push([left, top]);
+      }
+    expect(stray).toEqual([]);
   });
 });

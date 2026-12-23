@@ -13,7 +13,7 @@ jobs:
   build:
     if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'android build'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -28,7 +28,11 @@ jobs:
         working-directory: apps/playground
         env: { CI: "1" }
       # Signed with the shared debug key: fine to sideload, never for a store.
-      - run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,x86_64
+      # The default 2 GB heap runs out while compiling Java, and then hangs.
+      - run: >-
+          ./gradlew assembleRelease --no-daemon
+          -PreactNativeArchitectures=arm64-v8a,x86_64
+          -Dorg.gradle.jvmargs='-Xmx6g -XX:MaxMetaspaceSize=1g -XX:+ExitOnOutOfMemoryError'
         working-directory: apps/playground/android
       - run: cp apps/playground/android/app/build/outputs/apk/release/app-release.apk siren-playground.apk
       - uses: actions/upload-artifact@v4
