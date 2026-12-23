@@ -992,16 +992,13 @@ function springDrops(
   }
 }
 
-/** Advances the liquid by `seconds`. Mutates and returns `state`. */
-export function stepLiquid(
+function liquidFrame(
   state: LiquidState,
   scene: LiquidScene,
   input: LiquidInput,
-  seconds: number,
-): LiquidState {
+  dt: number,
+): void {
   "worklet";
-  // A long frame slows the liquid down instead of making it jump.
-  const dt = clamp(seconds, 0.001, 0.034);
   if (state.phase !== scene.phase) enterPhase(state, scene);
   state.time += dt;
   feelGravity(state, scene, input, dt);
@@ -1018,6 +1015,24 @@ export function stepLiquid(
     hideFrom(state, THREAD);
   } else hideFrom(state, BEAD);
   springDrops(state, scene.thickness, scene.reducedMotion, dt);
+}
+
+/** Advances the liquid by `seconds`. Mutates and returns `state`. */
+export function stepLiquid(
+  state: LiquidState,
+  scene: LiquidScene,
+  input: LiquidInput,
+  seconds: number,
+): LiquidState {
+  "worklet";
+  // Small steps keep the springs stable, and as many as the frame needs, so a
+  // slow device drops frames instead of running in slow motion.
+  let rest = clamp(seconds, 0.001, 0.5);
+  while (rest > 0.0001) {
+    const dt = Math.min(rest, 0.034);
+    liquidFrame(state, scene, input, dt);
+    rest -= dt;
+  }
   return state;
 }
 

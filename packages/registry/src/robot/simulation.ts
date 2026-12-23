@@ -886,15 +886,13 @@ function standStill(
   state.turn = 1;
 }
 
-/** Advances the robot by `seconds`. Mutates and returns `state`. */
-export function stepRobot(
+function robotFrame(
   state: RobotState,
   scene: RobotScene,
   input: RobotInput,
-  seconds: number,
-): RobotState {
+  dt: number,
+): void {
   "worklet";
-  const dt = clamp(seconds, 0.001, 0.034);
   if (state.phase !== scene.phase) {
     if (scene.phase === "thinking") startReply(state);
     if (scene.phase === "idle") state.visible = false;
@@ -904,18 +902,18 @@ export function stepRobot(
     state.resting = 0;
     state.asleep = false;
   }
-  if (scene.phase === "idle") return state;
+  if (scene.phase === "idle") return;
   state.time += dt;
   if (!input.held) state.spent = false;
   if (scene.reducedMotion) {
     state.visible = true;
     standStill(state, scene, input.held, dt);
-    return state;
+    return;
   }
   const { size, track, lines } = scene;
   if (!state.visible) {
     const floor = track?.floor ?? lines[0]?.floor;
-    if (floor === undefined) return state;
+    if (floor === undefined) return;
     state.visible = true;
     place(state, -scene.edge - 14 * size, floor, size);
   }
@@ -923,7 +921,7 @@ export function stepRobot(
     state.asleep = false;
     state.resting = 0;
   }
-  if (state.asleep) return state;
+  if (state.asleep) return;
   const gravityX = clamp(input.gravityX, -1, 1);
   state.gravityX += (gravityX - state.gravityX) * (1 - Math.exp(-dt * 12));
 
@@ -971,5 +969,23 @@ export function stepRobot(
   state.room += (dark - state.room) * Math.min(1, dt * 6);
   // Nothing left to do: power down instead of draining the battery.
   if (state.resting > 8 && state.bits.length === 0) state.asleep = true;
+}
+
+/** Advances the robot by `seconds`. Mutates and returns `state`. */
+export function stepRobot(
+  state: RobotState,
+  scene: RobotScene,
+  input: RobotInput,
+  seconds: number,
+): RobotState {
+  "worklet";
+  // Small steps keep the springs stable, and as many as the frame needs, so a
+  // slow device drops frames instead of running in slow motion.
+  let rest = clamp(seconds, 0.001, 0.5);
+  while (rest > 0.0001) {
+    const dt = Math.min(rest, 0.034);
+    robotFrame(state, scene, input, dt);
+    rest -= dt;
+  }
   return state;
 }

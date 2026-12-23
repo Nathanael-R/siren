@@ -11,7 +11,7 @@ export function useClock(running: boolean, speed = 1): SharedValue<number> {
   const rate = useSharedValue(speed);
   useEffect(() => rate.set(speed), [rate, speed]);
   const loop = useFrameCallback(({ timeSincePreviousFrame }) => {
-    const seconds = Math.min(0.05, (timeSincePreviousFrame ?? 16) / 1000);
+    const seconds = Math.min(0.5, (timeSincePreviousFrame ?? 16) / 1000);
     clock.set(clock.get() + seconds * rate.get());
   }, false);
   useEffect(() => {

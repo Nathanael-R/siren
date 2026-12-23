@@ -191,6 +191,17 @@ describe("robot simulation", () => {
     expect(state.lit).toBe(4);
   });
 
+  it("keeps real time on a device that draws slowly", () => {
+    const play = (seconds: number) => {
+      const state = createRobot();
+      const answer = scene({ phase: "answering", lines: textLines(2) });
+      for (let elapsed = 0; elapsed < 2.4; elapsed += seconds)
+        stepRobot(state, answer, input(), seconds);
+      return state.shown;
+    };
+    expect(play(0.2)).toBeGreaterThan(play(1 / 60) - 12);
+  });
+
   it("approves once per hold and walks the fill across", () => {
     const state = createRobot();
     const current = scene({

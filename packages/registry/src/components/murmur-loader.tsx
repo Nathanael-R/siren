@@ -60,14 +60,18 @@ export const MurmurLoader = memo(function MurmurLoader({
   const blank = useMemo(() => createPicture(() => {}), []);
   const picture = useSharedValue<SkPicture>(blank);
   const loop = useFrameCallback(({ timeSincePreviousFrame }) => {
-    const dt = Math.min(0.034, (timeSincePreviousFrame ?? 16) / 1000);
+    const dt = Math.min(0.5, (timeSincePreviousFrame ?? 16) / 1000);
     let current = flock.get();
     if (current === null || current.length !== birds) {
       current = createFlock(birds);
       flock.set(current);
     }
-    time.set(time.get() + dt * (reduce ? 0.18 : 1));
-    stepFlock(current, time.get(), settled.get(), dt);
+    // Small steps, so a slow frame neither jumps nor slows the flock down.
+    const steps = Math.ceil(dt / 0.034);
+    for (let step = 0; step < steps; step += 1) {
+      time.set(time.get() + (dt / steps) * (reduce ? 0.18 : 1));
+      stepFlock(current, time.get(), settled.get(), dt / steps);
+    }
     const heavy =
       weight.get() +
       ((settled.get() ? 1 : 0) - weight.get()) * (1 - Math.exp(-dt * 4));

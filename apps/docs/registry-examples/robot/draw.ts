@@ -204,7 +204,7 @@ function drawBeam(
       dim.width,
       dim.height,
       22,
-      paintWith(ink.soft, colors.dim, 0.5 * state.room),
+      paintWith(ink.soft, colors.dim, 0.36 * state.room),
     );
   }
   if (strength >= 0.02) {

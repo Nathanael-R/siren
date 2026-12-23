@@ -200,6 +200,18 @@ describe("liquid simulation", () => {
     expect(state.level).toBeCloseTo(resting, 1);
   });
 
+  it("takes no longer to fill on a device that draws slowly", () => {
+    const state = createLiquid();
+    const approval = scene({ phase: "approval", button });
+    run(state, approval, 3_000);
+    let elapsed = 0;
+    while (!state.filled && elapsed < 6) {
+      stepLiquid(state, approval, input({ held: true }), 0.2);
+      elapsed += 0.2;
+    }
+    expect(elapsed).toBeLessThan(1.7);
+  });
+
   it("holds still and ignores tilt with reduced motion", () => {
     const state = createLiquid();
     const tilted = input({ gravityX: 0.7, gravityY: 0.7 });

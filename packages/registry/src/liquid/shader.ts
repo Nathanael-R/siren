@@ -86,12 +86,8 @@ float field(float2 p, float x0, float4 at) {
   return o;
 }
 
-half4 main(float2 p) {
-  float4 at = float4(0.0);
-  if (wave.w > 0.5) at = surfaceAt((p.x - wave.x) / wave.y);
-  if (pool.y > 0.5) at = surfaceAt((p.x - button.x + button.z) / (2.0 * button.z));
-  float o = field(p, p.x, at);
-  if (o > 14.0) return half4(0.0);
+half4 lit(float2 p, float4 at, float o) {
+  half4 color = half4(0.0);
   float a = clamp(0.5 - o * 2.0, 0.0, 1.0);
   float clear = smoothstep(0.0, 0.75, clarity);
   float light = dot(surface, float3(0.3, 0.6, 0.1));
@@ -107,46 +103,59 @@ half4 main(float2 p) {
     float focus = clear * 0.5 * (1.0 - smoothstep(-6.0, 1.0, field(p - far, p.x, at)));
     float total = shade + focus * (1.0 - shade);
     float3 glow = mix(float3(1.0), tint, 0.55);
-    return half4(half3(mix(shadeColor * shade, glow * total, focus)), half(total));
+    color = half4(half3(mix(shadeColor * shade, glow * total, focus)), half(total));
+  } else {
+    float2 n = float2(field(p + float2(0.6, 0.0), p.x, at) - o,
+                      field(p + float2(0.0, 0.6), p.x, at) - o);
+    n /= max(length(n), 0.0001);
+    float2 sun = room(normalize(float2(-0.55, -0.84)));
+    float inside = -o;
+    float rim = 1.0 - smoothstep(0.0, 7.5, inside);
+    float face = dot(n, sun);
+
+    /* Bend the view: hardest at the curved edge, and rippling with the pool. */
+    float edge = 1.0 - clamp(inside / 11.0, 0.0, 1.0);
+    float2 q = p - n * edge * edge * 13.0;
+    float label = 0.0;
+    if (pool.y > 0.5) {
+      float ripple = at.z * 0.07;
+      float deep = exp(-max(p.y - pool.x + at.x, 0.0) / 42.0);
+      q -= float2(ripple * 0.62, 0.0) * deep;
+      label = backdrop.eval(q).a;
+    }
+
+    float depth = 0.35 + 0.65 * smoothstep(0.0, 13.0, inside);
+    float absorb = 1.7 * depth * mix(1.0, 0.045, smoothstep(0.35, 1.0, clarity));
+    float3 f = mix(tint, surface * pow(max(tint, float3(0.02)), float3(absorb)), clear);
+    f += night * clear * tint * mix(0.95, 0.1, smoothstep(0.3, 1.0, clarity))
+      * (0.55 + 0.45 * depth);
+    f = mix(f, mix(float3(0.067), ink, clear), label);
+    f *= mix(0.93, 1.0, smoothstep(0.0, 14.0, inside));
+    f = mix(f, f * f * 0.94, max(face, 0.0) * rim * 0.34 * (1.0 - clear));
+    float3 low = mix(f * mix(float3(0.55), pow(tint, float3(0.7)) * 0.9, 0.65),
+                     f + 0.34 * mix(float3(1.0), tint, 0.4), night);
+    float3 high = mix(mix(tint, float3(1.0), 0.52), mix(float3(1.0), tint, 0.12), clear);
+    f = mix(f, low, clear * max(face, 0.0) * rim * rim * 0.62);
+    f = mix(f, high, max(-face, 0.0) * rim * rim * mix(0.8, mix(0.75, 0.62, night), clear));
+    f = mix(f, mix(f * f * 0.9, low, clear),
+            mix(0.3, 0.62, clear) * (1.0 - smoothstep(0.0, 1.5, inside)));
+    float glint = smoothstep(0.8, 0.97, face) * smoothstep(1.3, 2.2, inside)
+      * (1.0 - smoothstep(3.1, 4.3, inside));
+    f = clamp(mix(f, float3(1.0), glint * mix(0.88, 0.96, clear)), 0.0, 1.0);
+    color = half4(half3(f * a + shadeColor * shade), half(a + shade));
   }
+  return color;
+}
 
-  float2 n = float2(field(p + float2(0.6, 0.0), p.x, at) - o,
-                    field(p + float2(0.0, 0.6), p.x, at) - o);
-  n /= max(length(n), 0.0001);
-  float2 sun = room(normalize(float2(-0.55, -0.84)));
-  float inside = -o;
-  float rim = 1.0 - smoothstep(0.0, 7.5, inside);
-  float face = dot(n, sun);
-
-  /* Bend the view: hardest at the curved edge, and rippling with the pool. */
-  float edge = 1.0 - clamp(inside / 11.0, 0.0, 1.0);
-  float2 q = p - n * edge * edge * 13.0;
-  float label = 0.0;
-  if (pool.y > 0.5) {
-    float ripple = at.z * 0.07;
-    float deep = exp(-max(p.y - pool.x + at.x, 0.0) / 42.0);
-    q -= float2(ripple * 0.62, 0.0) * deep;
-    label = backdrop.eval(q).a;
-  }
-
-  float depth = 0.35 + 0.65 * smoothstep(0.0, 13.0, inside);
-  float absorb = 1.7 * depth * mix(1.0, 0.045, smoothstep(0.35, 1.0, clarity));
-  float3 f = mix(tint, surface * pow(max(tint, float3(0.02)), float3(absorb)), clear);
-  f += night * clear * tint * mix(0.95, 0.1, smoothstep(0.3, 1.0, clarity))
-    * (0.55 + 0.45 * depth);
-  f = mix(f, mix(float3(0.067), ink, clear), label);
-  f *= mix(0.93, 1.0, smoothstep(0.0, 14.0, inside));
-  f = mix(f, f * f * 0.94, max(face, 0.0) * rim * 0.34 * (1.0 - clear));
-  float3 low = mix(f * mix(float3(0.55), pow(tint, float3(0.7)) * 0.9, 0.65),
-                   f + 0.34 * mix(float3(1.0), tint, 0.4), night);
-  float3 high = mix(mix(tint, float3(1.0), 0.52), mix(float3(1.0), tint, 0.12), clear);
-  f = mix(f, low, clear * max(face, 0.0) * rim * rim * 0.62);
-  f = mix(f, high, max(-face, 0.0) * rim * rim * mix(0.8, mix(0.75, 0.62, night), clear));
-  f = mix(f, mix(f * f * 0.9, low, clear),
-          mix(0.3, 0.62, clear) * (1.0 - smoothstep(0.0, 1.5, inside)));
-  float glint = smoothstep(0.8, 0.97, face) * smoothstep(1.3, 2.2, inside)
-    * (1.0 - smoothstep(3.1, 4.3, inside));
-  f = clamp(mix(f, float3(1.0), glint * mix(0.88, 0.96, clear)), 0.0, 1.0);
-  return half4(half3(f * a + shadeColor * shade), half(a + shade));
+half4 main(float2 p) {
+  float4 at = float4(0.0);
+  if (wave.w > 0.5) at = surfaceAt((p.x - wave.x) / wave.y);
+  if (pool.y > 0.5) at = surfaceAt((p.x - button.x + button.z) / (2.0 * button.z));
+  float o = field(p, p.x, at);
+  /* Some Android drivers draw a line where a shader returns early, so leave
+     by one exit and reach zero before the edge. */
+  half4 color = half4(0.0);
+  if (o < 14.0) color = lit(p, at, o) * half(1.0 - smoothstep(11.0, 13.5, o));
+  return color;
 }
 `;

@@ -126,7 +126,7 @@ export function VoiceCall({
     muted: 0,
   });
   const loop = useFrameCallback(({ timeSincePreviousFrame }) => {
-    const dt = Math.min(0.05, (timeSincePreviousFrame ?? 16) / 1000);
+    const dt = Math.min(0.5, (timeSincePreviousFrame ?? 16) / 1000);
     const now = scene.get();
     const last = light.get();
     // Rises quickly and falls slowly, so light breathes instead of flickering.

@@ -20,7 +20,7 @@ async function screenshot(name) {
   writeFileSync(`smoke/${name}.png`, image);
   // A small copy in the log, for reviewers who cannot download artifacts.
   const small = await sharp(image)
-    .resize(360)
+    .resize(480)
     .flatten()
     .jpeg({ quality: 55 })
     .toBuffer();
