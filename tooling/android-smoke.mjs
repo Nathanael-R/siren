@@ -1,0 +1,102 @@
+// Installs the playground on a running emulator, plays both reply characters,
+// and fails if the app crashes or an approval does not complete.
+import { execFileSync } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { setTimeout as sleep } from "node:timers/promises";
+
+const app = "dev.sirenui.playground";
+const [apk] = process.argv.slice(2);
+mkdirSync("smoke", { recursive: true });
+
+const adb = (...args) =>
+  execFileSync("adb", args, { maxBuffer: 64 * 1024 * 1024 });
+const shell = (command) => adb("shell", command).toString();
+
+function screenshot(name) {
+  const file = `smoke/${name}.png`;
+  writeFileSync(file, adb("exec-out", "screencap", "-p"));
+  // A small copy in the log, for reviewers who cannot download artifacts.
+  const small = execFileSync("convert", [
+    file,
+    "-resize",
+    "360x",
+    "-quality",
+    "55",
+    "jpg:-",
+  ]);
+  console.log(`IMAGE ${name} ${small.toString("base64")}`);
+}
+
+/** Finds something on screen by its text or accessibility label. */
+function find(label) {
+  shell("uiautomator dump /sdcard/view.xml >/dev/null 2>&1 || true");
+  const view = shell("cat /sdcard/view.xml");
+  for (const [node] of view.matchAll(/<node [^>]*>/g)) {
+    const names = [...node.matchAll(/(?:text|content-desc)="([^"]*)"/g)];
+    if (!names.some(([, name]) => name === label)) continue;
+    const [, x1, y1, x2, y2] = node
+      .match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/)
+      .map(Number);
+    return { x: (x1 + x2) / 2, y: (y1 + y2) / 2, width: x2 - x1 };
+  }
+}
+async function waitFor(label, seconds = 30) {
+  for (let attempt = 0; attempt < seconds; attempt += 1) {
+    const found = find(label);
+    if (found) return found;
+    await sleep(500);
+  }
+  screenshot(`missing-${label.replace(/\W+/g, "-")}`);
+  throw new Error(`"${label}" never appeared.`);
+}
+
+function errors() {
+  return shell("logcat -d -v brief *:W")
+    .split("\n")
+    .filter((line) =>
+      /FATAL EXCEPTION|Fatal signal|ReactNativeJS.*(Error|undefined is not)|SkSL|Reanimated\].*rror/.test(
+        line,
+      ),
+    );
+}
+
+async function play(route, hold, approved) {
+  shell(
+    `am start -W -a android.intent.action.VIEW -d siren-playground://${route} ${app}`,
+  );
+  const button = await waitFor("Play reply", 60);
+  screenshot(`${route}-0`);
+  shell(`input tap ${button.x} ${button.y}`);
+  for (let index = 1; index <= 8; index += 1) {
+    await sleep(1_300);
+    screenshot(`${route}-${index}`);
+  }
+  // The phone is leaning to its right for the rest of this run.
+  adb("emu", "sensor", "set", "acceleration", "-4:8.9:0");
+  const target = await waitFor(hold, 40);
+  await sleep(5_000);
+  screenshot(`${route}-tilted`);
+  const x = Math.round(target.x - target.width / 4);
+  const held = `input swipe ${x} ${Math.round(target.y)} ${x + 6} ${Math.round(target.y)}`;
+  // Software rendering is slow and slows the animation down with it.
+  shell(`${held} 6000`);
+  await waitFor(approved, 20);
+  screenshot(`${route}-approved`);
+  adb("emu", "sensor", "set", "acceleration", "0:9.8:0");
+}
+
+adb("install", "-r", apk);
+shell("logcat -c");
+try {
+  await play("liquid", "Hold to book", "Booked for Friday, 7:30");
+  await play("robot", "Hold to book Marlow House", "Booked for Friday, 7:30");
+} finally {
+  writeFileSync("smoke/logcat.txt", adb("logcat", "-d"));
+  const found = errors();
+  if (found.length) {
+    console.error(found.slice(0, 40).join("\n"));
+    process.exitCode = 1;
+  }
+}
+if (!shell(`pidof ${app}`).trim()) throw new Error("The app is not running.");
+console.log("Both characters played and approved.");

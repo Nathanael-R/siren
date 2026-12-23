@@ -2,6 +2,12 @@
 
 The app stores only carry Expo Go for the newest SDK, and the playground pins SDK 57, so install a build instead. Use a release build to judge smoothness: development builds are much slower.
 
+## Without a computer
+
+GitHub can build the Android app. Add the `android build` label to a pull request, or run **Android preview** from the Actions tab. When it finishes, open the run on the phone while signed in to GitHub, download `siren-playground-android`, unzip it, and open the APK. The same run also plays both reply characters on an emulator.
+
+## With a computer
+
 Check out the branch, then install and enter the playground:
 
 ```sh
@@ -9,7 +15,7 @@ pnpm install
 cd apps/playground
 ```
 
-## Cloud build
+### Cloud build
 
 Needs an Expo account with access to the project named in `app.json`.
 
@@ -29,7 +35,7 @@ npx eas-cli@latest build --profile preview --platform ios
 
 `eas-build-post-install` compiles `@siren-ui/core`, which the app imports from `dist`.
 
-## Local build
+### Local build
 
 Needs the phone connected by cable, and Xcode on a Mac or Android Studio. A free Apple ID is enough for your own iPhone, but the app expires after a week.
 
