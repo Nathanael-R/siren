@@ -63,11 +63,16 @@ async function copyCanonical(target: string) {
   await mkdir(target, { recursive: true });
   for (const directory of [
     "components",
+    "controls",
     "hooks",
+    "light",
     "liquid",
+    "loaders",
     "recipes",
     "reply",
     "robot",
+    "sounds",
+    "voice",
   ])
     await cp(join(sourceRoot, directory), join(target, directory), {
       recursive: true,
@@ -115,7 +120,7 @@ async function check() {
     for (const consumer of consumers) {
       const canonicalFiles = (await listFiles(sourceRoot)).filter(
         (path) =>
-          /[\\/](components|hooks|liquid|recipes|reply|robot)[\\/]/.test(
+          /[\\/](components|controls|hooks|light|liquid|loaders|recipes|reply|robot|sounds|voice)[\\/]/.test(
             path,
           ) || /[\\/]motion\.ts$/.test(path),
       );

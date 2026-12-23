@@ -3,6 +3,11 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 const routes = [
   [
+    "/studio",
+    "Studio",
+    "Voice call, loaders, composer, dial, sources, undo, and sounds together",
+  ],
+  [
     "/waveforms",
     "Waveforms",
     "Static, dense, live, scrubber, reduced-motion, and contention scenarios",

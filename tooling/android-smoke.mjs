@@ -1,5 +1,5 @@
-// Installs the playground on a running emulator, plays both reply characters,
-// and fails if the app crashes or an approval does not complete.
+// Installs the playground on a running emulator, plays both reply characters
+// and a voice call, and fails if the app crashes or something never completes.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -60,10 +60,35 @@ function errors() {
     );
 }
 
-async function play(route, hold, approved) {
+function open(route) {
   shell(
     `am start -W -a android.intent.action.VIEW -d siren-playground://${route} ${app}`,
   );
+}
+
+async function studio() {
+  open("studio");
+  const start = await waitFor("Start call", 60);
+  shell(`input tap ${start.x} ${start.y}`);
+  const end = await waitFor("End");
+  for (let index = 1; index <= 5; index += 1) {
+    await sleep(1_500);
+    screenshot(`studio-call-${index}`);
+  }
+  shell(`input tap ${end.x} ${end.y}`);
+  await sleep(500);
+  screenshot("studio-ended");
+  // The call closes itself and offers to start again.
+  await waitFor("Start call");
+  for (let index = 1; index <= 3; index += 1) {
+    shell("input swipe 540 1900 540 700 600");
+    await sleep(1_500);
+    screenshot(`studio-wall-${index}`);
+  }
+}
+
+async function play(route, hold, approved) {
+  open(route);
   const button = await waitFor("Play reply", 60);
   screenshot(`${route}-0`);
   shell(`input tap ${button.x} ${button.y}`);
@@ -90,6 +115,7 @@ shell("logcat -c");
 try {
   await play("liquid", "Hold to book", "Booked for Friday, 7:30");
   await play("robot", "Hold to book Marlow House", "Booked for Friday, 7:30");
+  await studio();
 } finally {
   writeFileSync("smoke/logcat.txt", adb("logcat", "-d"));
   const found = errors();
@@ -99,4 +125,4 @@ try {
   }
 }
 if (!shell(`pidof ${app}`).trim()) throw new Error("The app is not running.");
-console.log("Both characters played and approved.");
+console.log("Both characters approved, and the call ended.");

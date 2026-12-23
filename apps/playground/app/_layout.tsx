@@ -9,6 +9,7 @@ export default function RootLayout() {
           name="index"
           options={{ title: "Siren Playground", headerLargeTitle: true }}
         />
+        <Stack.Screen name="studio" options={{ title: "Studio" }} />
         <Stack.Screen name="waveforms" options={{ title: "Waveforms" }} />
         <Stack.Screen name="recorder" options={{ title: "Recorder" }} />
         <Stack.Screen name="playback" options={{ title: "Playback" }} />

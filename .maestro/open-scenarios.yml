@@ -2,6 +2,9 @@ appId: dev.sirenui.playground
 ---
 - launchApp
 - assertVisible: "Siren Playground"
+- tapOn: "Studio"
+- assertVisible: "Start call"
+- back
 - tapOn: "Waveforms"
 - assertVisible: "Large and dense input"
 - back

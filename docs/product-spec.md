@@ -805,6 +805,29 @@ These components must:
 - Never make reading depend on an animation reaching its end
 - Step back during long answers instead of competing with them
 
+## AI interface pieces
+
+- `VoiceCall`
+- `useInterfaceSounds`
+- `HaloSpinner`
+- `MurmurLoader`
+- `FoldLoader`
+- `DarkroomImage`
+- `PromptComposer`
+- `EffortDial`
+- `SourceFan`
+- `UndoFuse`
+
+`VoiceCall` shows a call as two tides of light, one for each speaker. The loaders each have one original idea and can show completion. The controls make an AI-specific choice physical: how hard to think, which source to trust, and whether to stop an action in time.
+
+These components must also follow the rules above, and:
+
+- Stay silent unless the application passes a sound player
+- Never use sound, color, or motion as the only sign of a state
+- Never change the application's audio mode
+- Never decide a consequential action from an animation frame
+- Never imply progress that the application did not report
+
 `AgentVisualizer` ships in the initial release because it provides strong demonstration, documentation, launch, and social visibility.
 
 ---
@@ -1380,6 +1403,17 @@ A dedicated Expo playground should contain deterministic scenarios.
 - Device tilt on and off
 - Reduced motion
 
+### Studio scenarios
+
+- Scripted voice call from hello to goodbye, muted and unmuted
+- Every loader side by side, busy and done
+- Composer that speaks, sends, and stops
+- Effort dial by turning and by tapping
+- Sources opened, picked, and closed
+- Undo in time and too late
+- Every goodbye tone and cue
+- Reduced motion and sound off
+
 ### Agent visualizer scenarios
 
 - Idle
@@ -1624,6 +1658,16 @@ Siren should use a staged release.
 - `LiquidThinking`
 - `HoldToApprove`
 - `RobotReply`
+- `VoiceCall`
+- `useInterfaceSounds`
+- `HaloSpinner`
+- `MurmurLoader`
+- `FoldLoader`
+- `DarkroomImage`
+- `PromptComposer`
+- `EffortDial`
+- `SourceFan`
+- `UndoFuse`
 
 ## `0.1.0-alpha.2`
 

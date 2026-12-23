@@ -20,6 +20,10 @@ Unchecked means not performed. Record model, OS, build profile, date, and notes 
 | Robot line wrap at the screen edge             | [ ]                 | [ ]                     | Set edgeInset to the real margin       |
 | Robot frame rate while the torch is on         | [ ]                 | [ ]                     | The most drawing it does               |
 | Liquid label font, Dynamic Type, dark surface  | [ ]                 | [ ]                     | Skia draws the approve label           |
+| Voice call light on a full screen              | [ ]                 | [ ]                     | Also dark, and a ten-minute call       |
+| Interface sounds: level, delay, silent switch  | [ ]                 | [ ]                     | Also during a real voice session       |
+| Effort dial inside a scrolling screen          | [ ]                 | [ ]                     | Turning must not scroll the page       |
+| Undo fuse with TalkBack and VoiceOver          | [ ]                 | [ ]                     | Time to find Undo                      |
 | Permission denial and Settings recovery        | [ ]                 | [ ]                     | Include permanent block                |
 | Rapid start/stop and cleanup/remount           | [ ]                 | [ ]                     | Inspect stale audio resources          |
 
