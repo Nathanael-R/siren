@@ -2,28 +2,28 @@
 // and a voice call, and fails if the app crashes or something never completes.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 const app = "dev.sirenui.playground";
-const [apk] = process.argv.slice(2);
+const [apk, tools] = process.argv.slice(2);
+const sharp = createRequire(`${resolve(tools)}/`)("sharp");
 mkdirSync("smoke", { recursive: true });
 
 const adb = (...args) =>
   execFileSync("adb", args, { maxBuffer: 64 * 1024 * 1024 });
 const shell = (command) => adb("shell", command).toString();
 
-function screenshot(name) {
-  const file = `smoke/${name}.png`;
-  writeFileSync(file, adb("exec-out", "screencap", "-p"));
+async function screenshot(name) {
+  const image = adb("exec-out", "screencap", "-p");
+  writeFileSync(`smoke/${name}.png`, image);
   // A small copy in the log, for reviewers who cannot download artifacts.
-  const small = execFileSync("convert", [
-    file,
-    "-resize",
-    "360x",
-    "-quality",
-    "55",
-    "jpg:-",
-  ]);
+  const small = await sharp(image)
+    .resize(360)
+    .flatten()
+    .jpeg({ quality: 55 })
+    .toBuffer();
   console.log(`IMAGE ${name} ${small.toString("base64")}`);
 }
 
@@ -48,7 +48,7 @@ async function waitFor(label, seconds = 30) {
     if (found) return found;
     await sleep(500);
   }
-  screenshot(`missing-${label.replace(/\W+/g, "-")}`);
+  await screenshot(`missing-${label.replace(/\W+/g, "-")}`);
   throw new Error(`"${label}" never appeared.`);
 }
 
@@ -75,56 +75,64 @@ async function studio() {
   const end = await waitFor("End");
   for (let index = 1; index <= 5; index += 1) {
     await sleep(1_500);
-    screenshot(`studio-call-${index}`);
+    await screenshot(`studio-call-${index}`);
   }
   shell(`input tap ${end.x} ${end.y}`);
   await sleep(500);
-  screenshot("studio-ended");
+  await screenshot("studio-ended");
   // The call closes itself and offers to start again.
   await waitFor("Start call");
   for (let index = 1; index <= 3; index += 1) {
     shell("input swipe 540 1900 540 700 600");
     await sleep(1_500);
-    screenshot(`studio-wall-${index}`);
+    await screenshot(`studio-wall-${index}`);
   }
 }
 
 async function play(route, hold, approved) {
   open(route);
   const button = await waitFor("Play reply", 60);
-  screenshot(`${route}-0`);
+  await screenshot(`${route}-0`);
   shell(`input tap ${button.x} ${button.y}`);
   for (let index = 1; index <= 8; index += 1) {
     await sleep(1_300);
-    screenshot(`${route}-${index}`);
+    await screenshot(`${route}-${index}`);
   }
   // The phone is leaning to its right for the rest of this run.
   adb("emu", "sensor", "set", "acceleration", "-4:8.9:0");
   const target = await waitFor(hold, 40);
   await sleep(5_000);
-  screenshot(`${route}-tilted`);
+  await screenshot(`${route}-tilted`);
   const x = Math.round(target.x - target.width / 4);
   const held = `input swipe ${x} ${Math.round(target.y)} ${x + 6} ${Math.round(target.y)}`;
   // Software rendering is slow and slows the animation down with it.
   shell(`${held} 6000`);
   await waitFor(approved, 20);
-  screenshot(`${route}-approved`);
+  await screenshot(`${route}-approved`);
   adb("emu", "sensor", "set", "acceleration", "0:9.8:0");
 }
 
 adb("install", "-r", apk);
 shell("logcat -c");
-try {
-  await play("liquid", "Hold to book", "Booked for Friday, 7:30");
-  await play("robot", "Hold to book Marlow House", "Booked for Friday, 7:30");
-  await studio();
-} finally {
-  writeFileSync("smoke/logcat.txt", adb("logcat", "-d"));
-  const found = errors();
-  if (found.length) {
-    console.error(found.slice(0, 40).join("\n"));
+const booked = "Booked for Friday, 7:30";
+const scenes = {
+  liquid: () => play("liquid", "Hold to book", booked),
+  robot: () => play("robot", "Hold to book Marlow House", booked),
+  studio,
+};
+// One broken scene must not hide what the others would show.
+for (const [name, run] of Object.entries(scenes))
+  try {
+    await run();
+    console.log(`${name}: completed`);
+  } catch (error) {
+    console.error(`${name}: ${error.message}`);
     process.exitCode = 1;
   }
+writeFileSync("smoke/logcat.txt", adb("logcat", "-d"));
+const found = errors();
+if (found.length) {
+  console.error(found.slice(0, 40).join("\n"));
+  process.exitCode = 1;
 }
 if (!shell(`pidof ${app}`).trim()) throw new Error("The app is not running.");
-console.log("Both characters approved, and the call ended.");
